@@ -1,0 +1,29 @@
+{
+  "name": "quickcourt-react",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev:cleanup": "powershell -ExecutionPolicy Bypass -File ./scripts/clear-ports.ps1",
+    "dev": "npm run dev:cleanup && concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "vite --host 0.0.0.0 --port 5173",
+    "dev:backend": "node backend/server.js",
+    "server": "node backend/server.js",
+    "start": "node backend/server.js",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "prod": "npm run build && node backend/server.js"
+  },
+  "dependencies": {
+    "lucide-react": "^0.294.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^4.2.1",
+    "concurrently": "^9.0.1",
+    "vite": "^5.0.8"
+  }
+}

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: quickcourt-api
+    env: node
+    plan: free
+    region: oregon
+    buildCommand: npm install && npm run build
+    startCommand: node backend/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: CLIENT_ORIGIN
+        value: https://your-frontend-domain.com
+      - key: MONGODB_URI
+        sync: false

@@ -1,0 +1,737 @@
+import React, { useState } from "react";
+import { useApp } from "../../context/AppContext";
+import {
+  SimpleBarChart,
+  PeakHoursHeatmap,
+  SportsPopularityChart,
+} from "../../components/SimpleChart";
+import {
+  Store,
+  DollarSign,
+  Calendar,
+  Lock,
+  Plus,
+  Edit,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+
+export const OwnerDashboard = () => {
+  const {
+    venues,
+    courts,
+    bookings,
+    currentUser,
+    ownerAnalytics,
+    addFacility,
+    addCourt,
+    blockCourtSlot,
+    showToast,
+  } = useApp();
+
+  const ownerVenues = venues.filter(
+    (v) => v.ownerId === currentUser?.id || currentUser?.role === "Admin",
+  );
+  const [activeVenueId, setActiveVenueId] = useState(ownerVenues[0]?.id || "");
+  const [activeTabSection, setActiveTabSection] = useState("analytics"); // 'analytics', 'facility', 'courts', 'slots'
+
+  // Modals
+  const [isAddFacilityModalOpen, setIsAddFacilityModalOpen] = useState(false);
+  const [isAddCourtModalOpen, setIsAddCourtModalOpen] = useState(false);
+
+  // New Facility Form
+  const [facName, setFacName] = useState("");
+  const [facLocation, setFacLocation] = useState("");
+  const [facDesc, setFacDesc] = useState("");
+  const [facPrice, setFacPrice] = useState(40);
+  const [facSports, setFacSports] = useState(["Badminton"]);
+
+  // New Court Form
+  const [courtNameInput, setCourtNameInput] = useState("");
+  const [courtSportInput, setCourtSportInput] = useState("Badminton");
+  const [courtPriceInput, setCourtPriceInput] = useState(35);
+
+  const activeVenue =
+    ownerVenues.find((v) => v.id === activeVenueId) || ownerVenues[0];
+  const activeCourtsList = activeVenue
+    ? courts.filter((c) => c.venueId === activeVenue.id)
+    : [];
+  const activeVenueBookings = activeVenue
+    ? bookings.filter((b) => b.venueId === activeVenue.id)
+    : [];
+
+  const handleCreateFacility = (e) => {
+    e.preventDefault();
+    if (!facName || !facLocation) return;
+    addFacility({
+      name: facName,
+      address: facLocation,
+      shortLocation: facLocation.split(",")[0],
+      description: facDesc || "Premier sports facility with modern amenities.",
+      sports: facSports,
+      startingPrice: parseFloat(facPrice),
+      image:
+        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
+      amenities: ["Air Conditioned", "WiFi", "Parking"],
+      operatingHours: "06:00 AM - 11:00 PM",
+      photos: [
+        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
+      ],
+    });
+    setIsAddFacilityModalOpen(false);
+  };
+
+  const handleCreateCourt = (e) => {
+    e.preventDefault();
+    if (!courtNameInput || !activeVenue) return;
+    addCourt({
+      venueId: activeVenue.id,
+      name: courtNameInput,
+      sport: courtSportInput,
+      pricePerHour: parseFloat(courtPriceInput),
+      operatingHours: "06:00 - 23:00",
+    });
+    setIsAddCourtModalOpen(false);
+    setCourtNameInput("");
+  };
+
+  const totalEarnings = activeVenueBookings.reduce(
+    (sum, b) =>
+      b.status === "Confirmed" || b.status === "Completed"
+        ? sum + b.totalPrice
+        : sum,
+    0,
+  );
+
+  return (
+    <div
+      className="container animate-fade"
+      style={{ paddingTop: "2.5rem", paddingBottom: "4rem" }}
+    >
+      {/* Header & Venue Switcher */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "1rem",
+          marginBottom: "2rem",
+        }}
+      >
+        <div>
+          <div className="badge badge-cyan" style={{ marginBottom: "0.4rem" }}>
+            <Store size={14} /> Facility Owner Management Center
+          </div>
+          <h1 style={{ fontSize: "2.2rem", margin: 0 }}>
+            Facility & Booking Control
+          </h1>
+          <p
+            style={{
+              color: "var(--text-muted)",
+              fontSize: "0.9rem",
+              marginTop: "0.3rem",
+            }}
+          >
+            Welcome back, {currentUser?.name}. Manage courts, pricing,
+            maintenance slots, and analytics.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", gap: "0.6rem" }}>
+          <button
+            onClick={() => setIsAddFacilityModalOpen(true)}
+            className="btn btn-primary"
+          >
+            <Plus size={16} /> Register New Facility
+          </button>
+        </div>
+      </div>
+
+      {/* Facility Switcher Tabs */}
+      {ownerVenues.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            gap: "0.6rem",
+            overflowX: "auto",
+            paddingBottom: "0.5rem",
+            marginBottom: "1.5rem",
+          }}
+        >
+          {ownerVenues.map((v) => (
+            <button
+              key={v.id}
+              onClick={() => setActiveVenueId(v.id)}
+              className={`btn ${activeVenue?.id === v.id ? "btn-accent" : "btn-secondary"}`}
+              style={{ fontSize: "0.85rem" }}
+            >
+              <Store size={14} /> {v.name} ({v.status})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!ownerVenues.length && (
+        <div
+          className="glass-panel"
+          style={{ padding: "1.5rem", marginBottom: "2rem" }}
+        >
+          <h3 style={{ margin: 0, fontSize: "1.2rem" }}>
+            No facilities registered yet.
+          </h3>
+          <p
+            style={{
+              color: "var(--text-muted)",
+              marginTop: "0.5rem",
+              marginBottom: 0,
+            }}
+          >
+            Create your first venue to begin managing bookings and analytics.
+          </p>
+        </div>
+      )}
+
+      {/* Key Stats Cards */}
+      <div className="grid-4" style={{ marginBottom: "2rem" }}>
+        <div className="glass-panel" style={{ padding: "1.2rem" }}>
+          <div
+            style={{
+              fontSize: "0.8rem",
+              color: "var(--text-muted)",
+              marginBottom: "0.4rem",
+            }}
+          >
+            Total Bookings
+          </div>
+          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "#fff" }}>
+            {activeVenueBookings.length}
+          </div>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--accent-light)",
+              marginTop: "0.2rem",
+            }}
+          >
+            +12% vs last week
+          </div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: "1.2rem" }}>
+          <div
+            style={{
+              fontSize: "0.8rem",
+              color: "var(--text-muted)",
+              marginBottom: "0.4rem",
+            }}
+          >
+            Active Courts
+          </div>
+          <div
+            style={{
+              fontSize: "1.8rem",
+              fontWeight: 800,
+              color: "var(--accent-secondary)",
+            }}
+          >
+            {activeCourtsList.length}
+          </div>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginTop: "0.2rem",
+            }}
+          >
+            Operational
+          </div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: "1.2rem" }}>
+          <div
+            style={{
+              fontSize: "0.8rem",
+              color: "var(--text-muted)",
+              marginBottom: "0.4rem",
+            }}
+          >
+            Simulated Revenue
+          </div>
+          <div
+            style={{
+              fontSize: "1.8rem",
+              fontWeight: 800,
+              color: "var(--accent-light)",
+            }}
+          >
+            $
+            {(
+              totalEarnings + ownerAnalytics.simulatedEarnings
+            ).toLocaleString()}
+          </div>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--accent-light)",
+              marginTop: "0.2rem",
+            }}
+          >
+            Payout balance ready
+          </div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: "1.2rem" }}>
+          <div
+            style={{
+              fontSize: "0.8rem",
+              color: "var(--text-muted)",
+              marginBottom: "0.4rem",
+            }}
+          >
+            Approval Status
+          </div>
+          <div
+            style={{
+              fontSize: "1.2rem",
+              fontWeight: 700,
+              color:
+                activeVenue?.status === "Approved"
+                  ? "var(--accent-light)"
+                  : "#fcd34d",
+            }}
+          >
+            {activeVenue?.status || "Approved"}
+          </div>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginTop: "0.2rem",
+            }}
+          >
+            Platform Listing
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation Sub-Tabs */}
+      <div
+        style={{
+          display: "flex",
+          gap: "0.6rem",
+          borderBottom: "1px solid var(--border-color)",
+          paddingBottom: "0.8rem",
+          marginBottom: "2rem",
+        }}
+      >
+        <button
+          onClick={() => setActiveTabSection("analytics")}
+          className={`btn btn-sm ${activeTabSection === "analytics" ? "btn-primary" : "btn-secondary"}`}
+        >
+          Analytics & Trends
+        </button>
+        <button
+          onClick={() => setActiveTabSection("courts")}
+          className={`btn btn-sm ${activeTabSection === "courts" ? "btn-primary" : "btn-secondary"}`}
+        >
+          Manage Courts ({activeCourtsList.length})
+        </button>
+        <button
+          onClick={() => setActiveTabSection("slots")}
+          className={`btn btn-sm ${activeTabSection === "slots" ? "btn-primary" : "btn-secondary"}`}
+        >
+          Time Slot Maintenance Locker
+        </button>
+      </div>
+
+      {/* SECTION 1: ANALYTICS & TRENDS CHARTS */}
+      {activeTabSection === "analytics" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+          <div className="grid-2">
+            <SimpleBarChart
+              title="Daily Booking Revenue Trends ($)"
+              data={ownerAnalytics.dailyTrends}
+              xKey="day"
+              yKey="revenue"
+              color="#10b981"
+            />
+            <PeakHoursHeatmap data={ownerAnalytics.peakHours} />
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2: COURT MANAGEMENT PAGE */}
+      {activeTabSection === "courts" && (
+        <div className="glass-panel" style={{ padding: "1.5rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "1.5rem",
+            }}
+          >
+            <h3 style={{ fontSize: "1.3rem", margin: 0 }}>
+              Courts in {activeVenue?.name}
+            </h3>
+            <button
+              onClick={() => setIsAddCourtModalOpen(true)}
+              className="btn btn-accent btn-sm"
+            >
+              <Plus size={14} /> Add New Court
+            </button>
+          </div>
+
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+          >
+            {activeCourtsList.map((court) => (
+              <div
+                key={court.id}
+                style={{
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "var(--radius-md)",
+                  padding: "1rem 1.2rem",
+                  display: "flex",
+                  justify: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <h4 style={{ fontSize: "1.1rem", margin: 0 }}>
+                    {court.name}
+                  </h4>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "0.8rem",
+                      fontSize: "0.82rem",
+                      color: "var(--text-muted)",
+                      marginTop: "0.2rem",
+                    }}
+                  >
+                    <span>
+                      Sport:{" "}
+                      <strong style={{ color: "#fff" }}>{court.sport}</strong>
+                    </span>
+                    <span>•</span>
+                    <span>
+                      Operating Hours:{" "}
+                      <strong style={{ color: "#fff" }}>
+                        {court.operatingHours}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "1.5rem",
+                  }}
+                >
+                  <div style={{ textAlign: "right" }}>
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      Price per Hour
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "1.3rem",
+                        fontWeight: 800,
+                        color: "var(--accent-light)",
+                      }}
+                    >
+                      ${court.pricePerHour}/hr
+                    </div>
+                  </div>
+
+                  <span className="badge badge-emerald">Available</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 3: TIME SLOT MANAGEMENT & MAINTENANCE LOCKER */}
+      {activeTabSection === "slots" && (
+        <div className="glass-panel" style={{ padding: "1.5rem" }}>
+          <h3 style={{ fontSize: "1.25rem", marginBottom: "0.4rem" }}>
+            Time Slot Maintenance & Availability Locker
+          </h3>
+          <p
+            style={{
+              fontSize: "0.85rem",
+              color: "var(--text-muted)",
+              marginBottom: "1.5rem",
+            }}
+          >
+            Click any time slot below to toggle maintenance block. Blocked slots
+            cannot be booked by users.
+          </p>
+
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
+          >
+            {activeCourtsList.map((court) => {
+              const slots = [
+                "06:00 - 07:00",
+                "07:00 - 08:00",
+                "08:00 - 09:00",
+                "17:00 - 18:00",
+                "18:00 - 19:00",
+                "19:00 - 20:00",
+                "20:00 - 21:00",
+                "21:00 - 22:00",
+              ];
+              const blocked = court.blockedSlots || [];
+
+              return (
+                <div
+                  key={court.id}
+                  style={{
+                    background: "rgba(10, 15, 26, 0.6)",
+                    padding: "1rem",
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--border-color)",
+                  }}
+                >
+                  <h4
+                    style={{
+                      fontSize: "1rem",
+                      color: "var(--accent-secondary)",
+                      marginBottom: "0.8rem",
+                    }}
+                  >
+                    {court.name} ({court.sport})
+                  </h4>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(4, 1fr)",
+                      gap: "0.6rem",
+                    }}
+                  >
+                    {slots.map((slot) => {
+                      const isBlocked = blocked.includes(slot);
+                      return (
+                        <button
+                          key={slot}
+                          onClick={() => blockCourtSlot(court.id, slot)}
+                          className={`btn btn-sm ${isBlocked ? "btn-outline-danger" : "btn-secondary"}`}
+                          style={{
+                            fontSize: "0.78rem",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <span>{slot}</span>
+                          {isBlocked ? (
+                            <Lock size={12} />
+                          ) : (
+                            <CheckCircle2
+                              size={12}
+                              style={{ color: "var(--accent-light)" }}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ADD FACILITY MODAL */}
+      {isAddFacilityModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content animate-fade">
+            <button
+              onClick={() => setIsAddFacilityModalOpen(false)}
+              style={{
+                position: "absolute",
+                top: "1rem",
+                right: "1rem",
+                background: "none",
+                border: "none",
+                color: "#fff",
+                cursor: "pointer",
+              }}
+            >
+              <X size={20} />
+            </button>
+            <h3 style={{ fontSize: "1.4rem", marginBottom: "1.2rem" }}>
+              Register New Sports Facility
+            </h3>
+            <form onSubmit={handleCreateFacility}>
+              <div className="form-group">
+                <label className="form-label">Facility Name</label>
+                <input
+                  className="form-input"
+                  value={facName}
+                  onChange={(e) => setFacName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Address & Location</label>
+                <input
+                  className="form-input"
+                  value={facLocation}
+                  onChange={(e) => setFacLocation(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Facility Description</label>
+                <textarea
+                  className="form-textarea"
+                  rows={2}
+                  value={facDesc}
+                  onChange={(e) => setFacDesc(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Supported Sports</label>
+                <div
+                  style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
+                >
+                  {[
+                    "Cricket",
+                    "Football",
+                    "Pickleball",
+                    "Badminton",
+                    "Kabaddi",
+                  ].map((s) => {
+                    const isSelected = facSports.includes(s);
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => {
+                          setFacSports((prev) =>
+                            prev.includes(s)
+                              ? prev.length > 1
+                                ? prev.filter((item) => item !== s)
+                                : prev
+                              : [...prev, s],
+                          );
+                        }}
+                        className={`btn btn-sm ${isSelected ? "btn-primary" : "btn-secondary"}`}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Starting Price ($/hr)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={facPrice}
+                  onChange={(e) => setFacPrice(e.target.value)}
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ width: "100%", marginTop: "1rem" }}
+              >
+                Submit Facility for Admin Approval
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ADD COURT MODAL */}
+      {isAddCourtModalOpen && (
+        <div className="modal-overlay">
+          <div
+            className="modal-content animate-fade"
+            style={{ maxWidth: "440px" }}
+          >
+            <button
+              onClick={() => setIsAddCourtModalOpen(false)}
+              style={{
+                position: "absolute",
+                top: "1rem",
+                right: "1rem",
+                background: "none",
+                border: "none",
+                color: "#fff",
+                cursor: "pointer",
+              }}
+            >
+              <X size={20} />
+            </button>
+            <h3 style={{ fontSize: "1.4rem", marginBottom: "1.2rem" }}>
+              Add Court to {activeVenue?.name}
+            </h3>
+            <form onSubmit={handleCreateCourt}>
+              <div className="form-group">
+                <label className="form-label">Court Name</label>
+                <input
+                  className="form-input"
+                  placeholder="e.g. Pitch 2 (Synthetic Turf)"
+                  value={courtNameInput}
+                  onChange={(e) => setCourtNameInput(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Sport Type</label>
+                <select
+                  className="form-select"
+                  value={courtSportInput}
+                  onChange={(e) => setCourtSportInput(e.target.value)}
+                >
+                  <option value="Cricket">Cricket</option>
+                  <option value="Football">Football</option>
+                  <option value="Pickleball">Pickleball</option>
+                  <option value="Badminton">Badminton</option>
+                  <option value="Kabaddi">Kabaddi</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Price per Hour ($)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={courtPriceInput}
+                  onChange={(e) => setCourtPriceInput(e.target.value)}
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ width: "100%", marginTop: "1rem" }}
+              >
+                Save Court
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

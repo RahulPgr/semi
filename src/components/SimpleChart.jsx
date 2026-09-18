@@ -1,0 +1,282 @@
+import React, { useState } from "react";
+
+// Bar & Line Chart Component
+export const SimpleBarChart = ({
+  data,
+  xKey = "label",
+  yKey = "count",
+  color = "#10b981",
+  height = 200,
+  title,
+}) => {
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+
+  if (!data || data.length === 0) return null;
+
+  const maxVal = Math.max(...data.map((d) => Number(d[yKey]) || 1), 10);
+  const chartHeight = height - 40;
+
+  return (
+    <div
+      style={{
+        background: "rgba(19, 27, 41, 0.5)",
+        padding: "1.2rem",
+        borderRadius: "var(--radius-lg)",
+        border: "1px solid var(--border-color)",
+      }}
+    >
+      {title && (
+        <h4
+          style={{ fontSize: "0.95rem", marginBottom: "1rem", color: "#fff" }}
+        >
+          {title}
+        </h4>
+      )}
+
+      <div
+        style={{
+          position: "relative",
+          height: `${chartHeight}px`,
+          display: "flex",
+          alignItems: "flex-end",
+          gap: "0.75rem",
+          paddingTop: "20px",
+        }}
+      >
+        {data.map((item, idx) => {
+          const val = Number(item[yKey]) || 0;
+          const pct = Math.max(8, (val / maxVal) * 100);
+          const isHovered = hoveredIdx === idx;
+
+          return (
+            <div
+              key={idx}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              style={{
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                height: "100%",
+                justifyContent: "flex-end",
+                position: "relative",
+                cursor: "pointer",
+              }}
+            >
+              {/* Tooltip */}
+              {isHovered && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "-32px",
+                    background: "#0b0f17",
+                    border: `1px solid ${color}`,
+                    color: "#fff",
+                    padding: "0.2rem 0.5rem",
+                    borderRadius: "6px",
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                    whiteSpace: "nowrap",
+                    zIndex: 10,
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
+                  }}
+                >
+                  {item[xKey]}: {val.toLocaleString()}
+                </div>
+              )}
+
+              {/* Bar */}
+              <div
+                style={{
+                  width: "100%",
+                  height: `${pct}%`,
+                  background: isHovered
+                    ? `linear-gradient(180deg, #34d399 0%, ${color} 100%)`
+                    : `linear-gradient(180deg, ${color} 0%, rgba(16, 185, 129, 0.2) 100%)`,
+                  borderRadius: "6px 6px 0 0",
+                  transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+                  boxShadow: isHovered ? `0 0 15px ${color}` : "none",
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* X Axis Labels */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          gap: "0.75rem",
+          marginTop: "0.6rem",
+          borderTop: "1px solid var(--border-color)",
+          paddingTop: "0.4rem",
+        }}
+      >
+        {data.map((item, idx) => (
+          <div
+            key={idx}
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+            }}
+          >
+            {item[xKey]}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Sports Popularity Bar / Progress View
+export const SportsPopularityChart = ({ data }) => {
+  if (!data || data.length === 0) return null;
+
+  return (
+    <div
+      style={{
+        background: "rgba(19, 27, 41, 0.5)",
+        padding: "1.2rem",
+        borderRadius: "var(--radius-lg)",
+        border: "1px solid var(--border-color)",
+      }}
+    >
+      <h4 style={{ fontSize: "0.95rem", marginBottom: "1rem", color: "#fff" }}>
+        Most Active Sports Demand
+      </h4>
+      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        {data.map((sport, idx) => (
+          <div key={idx}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "0.85rem",
+                marginBottom: "0.3rem",
+              }}
+            >
+              <span style={{ fontWeight: 600, color: "#fff" }}>
+                {sport.name}
+              </span>
+              <span style={{ fontWeight: 700, color: "var(--accent-light)" }}>
+                {sport.percentage}%
+              </span>
+            </div>
+            <div
+              style={{
+                width: "100%",
+                height: "8px",
+                background: "rgba(255,255,255,0.06)",
+                borderRadius: "4px",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${sport.percentage}%`,
+                  height: "100%",
+                  background:
+                    idx === 0
+                      ? "linear-gradient(90deg, #10b981, #34d399)"
+                      : idx === 1
+                        ? "linear-gradient(90deg, #06b6d4, #67e8f9)"
+                        : idx === 2
+                          ? "linear-gradient(90deg, #8b5cf6, #c084fc)"
+                          : "linear-gradient(90deg, #f59e0b, #fcd34d)",
+                  borderRadius: "4px",
+                  transition: "width 0.8s ease",
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Peak Booking Hours Heatmap Grid
+export const PeakHoursHeatmap = ({ data }) => {
+  if (!data || data.length === 0) return null;
+
+  return (
+    <div
+      style={{
+        background: "rgba(19, 27, 41, 0.5)",
+        padding: "1.2rem",
+        borderRadius: "var(--radius-lg)",
+        border: "1px solid var(--border-color)",
+      }}
+    >
+      <h4
+        style={{ fontSize: "0.95rem", marginBottom: "0.4rem", color: "#fff" }}
+      >
+        Peak Booking Hours Heatmap
+      </h4>
+      <p
+        style={{
+          fontSize: "0.78rem",
+          color: "var(--text-muted)",
+          marginBottom: "1rem",
+        }}
+      >
+        Occupancy percentage by time window
+      </p>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(5, 1fr)",
+          gap: "0.6rem",
+        }}
+      >
+        {data.map((slot, idx) => {
+          const occupancyNum = parseInt(slot.occupancy);
+          const isHigh = occupancyNum > 75;
+          const isMed = occupancyNum > 40 && occupancyNum <= 75;
+
+          return (
+            <div
+              key={idx}
+              style={{
+                background: isHigh
+                  ? "rgba(239, 68, 68, 0.2)"
+                  : isMed
+                    ? "rgba(245, 158, 11, 0.2)"
+                    : "rgba(16, 185, 129, 0.15)",
+                border: `1px solid ${isHigh ? "rgba(239, 68, 68, 0.4)" : isMed ? "rgba(245, 158, 11, 0.4)" : "rgba(16, 185, 129, 0.3)"}`,
+                padding: "0.75rem 0.5rem",
+                borderRadius: "var(--radius-md)",
+                textAlign: "center",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "0.75rem",
+                  color: "var(--text-muted)",
+                  marginBottom: "0.2rem",
+                }}
+              >
+                {slot.hour}
+              </div>
+              <div
+                style={{
+                  fontSize: "1.1rem",
+                  fontWeight: 800,
+                  color: isHigh ? "#fca5a5" : isMed ? "#fcd34d" : "#34d399",
+                }}
+              >
+                {slot.occupancy}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
