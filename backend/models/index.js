@@ -16,15 +16,24 @@ const collectionOrder = [
 ];
 
 const ensureFileExists = () => {
-  if (!fs.existsSync(DATA_FILE)) {
-    const initial = {};
-    for (const key of collectionOrder) {
-      initial[key] = [];
+  let fileData = null;
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, "utf8").trim();
+      fileData = raw ? JSON.parse(raw) : null;
     }
-    fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
+  } catch (err) {
+    console.warn("Corrupted or empty db.json detected. Re-initializing database data.");
+    fileData = null;
   }
 
-  const fileData = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+  if (!fileData || typeof fileData !== "object") {
+    fileData = {};
+    for (const key of collectionOrder) {
+      fileData[key] = [];
+    }
+  }
+
   for (const key of collectionOrder) {
     if (!Array.isArray(fileData[key])) {
       fileData[key] = [];
@@ -48,33 +57,51 @@ const ensureFileExists = () => {
   delete fileData.globalStats;
   delete fileData.ownerAnalytics;
 
-  if (fileData.venues.length === 0 && seedData.venues.length > 0) {
-    fileData.venues = clone(seedData.venues);
-  }
-  if (fileData.courts.length === 0 && seedData.courts.length > 0) {
-    fileData.courts = clone(seedData.courts);
-  }
-  if (fileData.matches.length === 0 && seedData.matches.length > 0) {
-    fileData.matches = clone(seedData.matches);
-  }
-  if (fileData.bookings.length === 0 && seedData.bookings.length > 0) {
-    fileData.bookings = clone(seedData.bookings);
-  }
-  if (fileData.reports.length === 0 && seedData.reports.length > 0) {
-    fileData.reports = clone(seedData.reports);
-  }
-  if (fileData.users.length === 0 && seedData.users.length > 0) {
-    fileData.users = clone(seedData.users);
+  if (!fileData._seeded) {
+    if (fileData.venues.length === 0 && seedData.venues.length > 0) {
+      fileData.venues = clone(seedData.venues);
+    }
+    if (fileData.courts.length === 0 && seedData.courts.length > 0) {
+      fileData.courts = clone(seedData.courts);
+    }
+    if (fileData.matches.length === 0 && seedData.matches.length > 0) {
+      fileData.matches = clone(seedData.matches);
+    }
+    if (fileData.bookings.length === 0 && seedData.bookings.length > 0) {
+      fileData.bookings = clone(seedData.bookings);
+    }
+    if (fileData.reports.length === 0 && seedData.reports.length > 0) {
+      fileData.reports = clone(seedData.reports);
+    }
+    if (fileData.users.length === 0 && seedData.users.length > 0) {
+      fileData.users = clone(seedData.users);
+    }
+    fileData._seeded = true;
   }
 
-  fs.writeFileSync(DATA_FILE, JSON.stringify(fileData, null, 2));
+  saveFileAtomic(fileData);
   return fileData;
 };
 
-const readStore = () => ensureFileExists();
+let memoryStore = null;
+
+const saveFileAtomic = (data) => {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+  } catch (err) {
+    console.error("Error writing to db.json:", err.message);
+  }
+};
+
+const readStore = () => {
+  if (memoryStore) return memoryStore;
+  memoryStore = ensureFileExists();
+  return memoryStore;
+};
 
 const writeStore = (nextStore) => {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(nextStore, null, 2));
+  memoryStore = nextStore;
+  saveFileAtomic(nextStore);
 };
 
 const matchQuery = (query, record) => {

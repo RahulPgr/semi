@@ -19,7 +19,10 @@ const AppContext = createContext();
 
 const apiRequest = async (endpoint, options = {}) => {
   let lastError = null;
-  const token = typeof window !== "undefined" ? localStorage.getItem("quickcourt_token") : null;
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("quickcourt_token")
+      : null;
 
   const defaultHeaders = {
     "Content-Type": "application/json",
@@ -100,11 +103,20 @@ export const AppProvider = ({ children }) => {
             setCurrentUser(authResult.user);
           }
         } catch (err) {
+          if (storedToken.startsWith("mock_token_")) {
+            const userId = storedToken.replace("mock_token_", "");
+            const mockUser = initialUsers.find((u) => u.id === userId);
+            if (mockUser && !cancelled) {
+              setCurrentUser(mockUser);
+              setIsAuthLoading(false);
+              return;
+            }
+          }
           localStorage.removeItem("quickcourt_token");
-          if (!cancelled) setCurrentUser(initialUsers[0]);
+          if (!cancelled) setCurrentUser(null);
         }
       } else {
-        if (!cancelled) setCurrentUser(initialUsers[0]);
+        if (!cancelled) setCurrentUser(null);
       }
       setIsAuthLoading(false);
 
@@ -129,23 +141,32 @@ export const AppProvider = ({ children }) => {
 
         if (cancelled) return;
 
-        if (venuesData && venuesData.length > 0) setVenues(venuesData);
-        if (courtsData && courtsData.length > 0) setCourts(courtsData);
-        if (matchesData) setOpenMatches(matchesData);
-        if (bookingsData) setBookings(bookingsData);
-        if (usersData && usersData.length > 0) setUsers(usersData);
-        if (reportsData) setReports(reportsData);
+        if (Array.isArray(venuesData)) setVenues(venuesData);
+        if (Array.isArray(courtsData)) setCourts(courtsData);
+        if (Array.isArray(matchesData)) setOpenMatches(matchesData);
+        if (Array.isArray(bookingsData)) setBookings(bookingsData);
+        if (Array.isArray(usersData)) setUsers(usersData);
+        if (Array.isArray(reportsData)) setReports(reportsData);
         if (statsData) {
           setGlobalStats({
             ...initialGlobalStats,
             ...(statsData || {}),
-            totalUsers: statsData?.totalUsers ?? usersData?.length ?? initialGlobalStats.totalUsers,
+            totalUsers:
+              statsData?.totalUsers ??
+              usersData?.length ??
+              initialGlobalStats.totalUsers,
             totalOwners:
               statsData?.totalOwners ??
               usersData?.filter((u) => u.role === "Facility Owner").length ??
               initialGlobalStats.totalOwners,
-            totalBookings: statsData?.totalBookings ?? bookingsData?.length ?? initialGlobalStats.totalBookings,
-            totalMatches: statsData?.totalMatches ?? matchesData?.length ?? initialGlobalStats.totalMatches,
+            totalBookings:
+              statsData?.totalBookings ??
+              bookingsData?.length ??
+              initialGlobalStats.totalBookings,
+            totalMatches:
+              statsData?.totalMatches ??
+              matchesData?.length ??
+              initialGlobalStats.totalMatches,
             activeUsers:
               statsData?.activeUsers ??
               usersData?.filter((u) => u.status === "Active").length ??
@@ -158,7 +179,10 @@ export const AppProvider = ({ children }) => {
         }));
       } catch (error) {
         if (!cancelled) {
-          console.warn("Backend API unreachable, using client mock dataset:", error.message);
+          console.warn(
+            "Backend API unreachable, using client mock dataset:",
+            error.message,
+          );
         }
       }
     };
@@ -184,10 +208,14 @@ export const AppProvider = ({ children }) => {
       return result.user;
     } catch (err) {
       const matchedUser = users.find(
-        (u) => u.email.toLowerCase() === email.toLowerCase()
+        (u) => u.email.toLowerCase() === email.toLowerCase(),
       );
       if (matchedUser) {
         setCurrentUser(matchedUser);
+        localStorage.setItem(
+          "quickcourt_token",
+          `mock_token_${matchedUser.id}`,
+        );
         showToast(`Welcome back, ${matchedUser.name}!`);
         return matchedUser;
       }
@@ -240,8 +268,12 @@ export const AppProvider = ({ children }) => {
         phone: pendingOTPUser.phone || "+1 555-0100",
         avatar: pendingOTPUser.avatar,
         status: "Active",
-        favoriteSports: pendingOTPUser.favoriteSports || ["Cricket", "Badminton"],
+        favoriteSports: pendingOTPUser.favoriteSports || [
+          "Cricket",
+          "Badminton",
+        ],
       };
+      localStorage.setItem("quickcourt_token", `mock_token_${newUser.id}`);
     }
 
     setUsers((prev) => [newUser, ...prev]);
@@ -404,12 +436,21 @@ export const AppProvider = ({ children }) => {
         perPlayerPrice,
         totalSlots,
         filledSlots: 1,
-        participants: [{ userId: currentUser.id, name: currentUser.name, paid: true }],
-        players: [{ userId: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, status: 'Host (Paid)' }],
+        participants: [
+          { userId: currentUser.id, name: currentUser.name, paid: true },
+        ],
+        players: [
+          {
+            userId: currentUser.id,
+            name: currentUser.name,
+            avatar: currentUser.avatar,
+            status: "Host (Paid)",
+          },
+        ],
         skillLevel,
-        status: 'Open',
+        status: "Open",
         description,
-        createdAt: new Date().toISOString().split('T')[0]
+        createdAt: new Date().toISOString().split("T")[0],
       };
     }
 
@@ -443,7 +484,8 @@ export const AppProvider = ({ children }) => {
   };
 
   const joinOpenMatch = async (matchId) => {
-    if (!currentUser) throw new Error("Please sign in to join open solo matches.");
+    if (!currentUser)
+      throw new Error("Please sign in to join open solo matches.");
 
     let updatedMatch;
     try {
@@ -457,15 +499,26 @@ export const AppProvider = ({ children }) => {
     } catch (err) {
       const targetMatch = openMatches.find((m) => m.id === matchId);
       if (!targetMatch) throw new Error("Match not found");
-      const updatedParticipants = [...(targetMatch.participants || []), { userId: currentUser.id, name: currentUser.name, paid: true }];
-      const updatedPlayers = [...(targetMatch.players || []), { userId: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, status: 'Joined' }];
+      const updatedParticipants = [
+        ...(targetMatch.participants || []),
+        { userId: currentUser.id, name: currentUser.name, paid: true },
+      ];
+      const updatedPlayers = [
+        ...(targetMatch.players || []),
+        {
+          userId: currentUser.id,
+          name: currentUser.name,
+          avatar: currentUser.avatar,
+          status: "Joined",
+        },
+      ];
       const filledSlots = targetMatch.filledSlots + 1;
       updatedMatch = {
         ...targetMatch,
         filledSlots,
         participants: updatedParticipants,
         players: updatedPlayers,
-        status: filledSlots >= targetMatch.totalSlots ? 'Filled' : 'Open'
+        status: filledSlots >= targetMatch.totalSlots ? "Filled" : "Open",
       };
     }
 
@@ -504,8 +557,10 @@ export const AppProvider = ({ children }) => {
         body: JSON.stringify({ status: "Approved", comments }),
       });
     } catch (err) {
-      const existing = venues.find(v => v.id === venueId);
-      updatedVenue = existing ? { ...existing, status: "Approved", adminComments: comments } : { id: venueId, status: "Approved" };
+      const existing = venues.find((v) => v.id === venueId);
+      updatedVenue = existing
+        ? { ...existing, status: "Approved", adminComments: comments }
+        : { id: venueId, status: "Approved" };
     }
 
     setVenues((prev) => prev.map((v) => (v.id === venueId ? updatedVenue : v)));
@@ -520,8 +575,10 @@ export const AppProvider = ({ children }) => {
         body: JSON.stringify({ status: "Rejected", comments }),
       });
     } catch (err) {
-      const existing = venues.find(v => v.id === venueId);
-      updatedVenue = existing ? { ...existing, status: "Rejected", adminComments: comments } : { id: venueId, status: "Rejected" };
+      const existing = venues.find((v) => v.id === venueId);
+      updatedVenue = existing
+        ? { ...existing, status: "Rejected", adminComments: comments }
+        : { id: venueId, status: "Rejected" };
     }
 
     setVenues((prev) => prev.map((v) => (v.id === venueId ? updatedVenue : v)));
@@ -540,7 +597,9 @@ export const AppProvider = ({ children }) => {
         body: JSON.stringify({ status: nextStatus }),
       });
     } catch (err) {
-      updatedUser = currentUserRecord ? { ...currentUserRecord, status: nextStatus } : { id: userId, status: nextStatus, name: 'User' };
+      updatedUser = currentUserRecord
+        ? { ...currentUserRecord, status: nextStatus }
+        : { id: userId, status: nextStatus, name: "User" };
     }
 
     setUsers((prev) => prev.map((u) => (u.id === userId ? updatedUser : u)));
@@ -716,10 +775,14 @@ export const AppProvider = ({ children }) => {
       });
     } catch (err) {
       const existing = reports.find((r) => r.id === reportId);
-      updatedReport = existing ? { ...existing, status: "Resolved" } : { id: reportId, status: "Resolved" };
+      updatedReport = existing
+        ? { ...existing, status: "Resolved" }
+        : { id: reportId, status: "Resolved" };
     }
 
-    setReports((prev) => prev.map((r) => (r.id === reportId ? updatedReport : r)));
+    setReports((prev) =>
+      prev.map((r) => (r.id === reportId ? updatedReport : r)),
+    );
     showToast("Report resolved & archived.", "info");
   };
 
@@ -727,7 +790,9 @@ export const AppProvider = ({ children }) => {
     if (!currentUser) return;
     const updated = { ...currentUser, ...updatedData };
     setCurrentUser(updated);
-    setUsers((prev) => prev.map((u) => (u.id === currentUser.id ? updated : u)));
+    setUsers((prev) =>
+      prev.map((u) => (u.id === currentUser.id ? updated : u)),
+    );
     showToast("Profile information updated successfully!");
   };
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import {
   Zap,
@@ -33,6 +33,19 @@ export const AuthPage = () => {
   const [avatar, setAvatar] = useState(
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
   );
+
+  const resetForm = () => {
+    setEmail("");
+    setPassword("");
+    setFullName("");
+    setPhone("");
+    setRole("User");
+    setShowPassword(false);
+  };
+
+  useEffect(() => {
+    resetForm();
+  }, [currentUser, isSignUp]);
 
   const avatarOptions = [
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
@@ -161,14 +174,18 @@ export const AuthPage = () => {
                 lineHeight: 1.4,
               }}
             >
-              You are currently signed in as <strong>{currentUser.name}</strong> (
+              You are currently signed in as <strong>{currentUser.name}</strong>{" "}
+              (
               <span style={{ color: "var(--accent-light)" }}>
                 {currentUser.role}
               </span>
               ). Other users cannot log in until you sign out.
             </p>
             <button
-              onClick={logout}
+              onClick={() => {
+                logout();
+                resetForm();
+              }}
               className="btn btn-secondary"
               style={{
                 width: "100%",
@@ -190,7 +207,14 @@ export const AuthPage = () => {
             {isSignUp && (
               <>
                 <div className="form-group">
-                  <label className="form-label" style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                  <label
+                    className="form-label"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                    }}
+                  >
                     <User size={14} /> Full Name
                   </label>
                   <input
@@ -204,7 +228,14 @@ export const AuthPage = () => {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                  <label
+                    className="form-label"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                    }}
+                  >
                     <Phone size={14} /> Phone Number
                   </label>
                   <input
@@ -287,7 +318,10 @@ export const AuthPage = () => {
             )}
 
             <div className="form-group">
-              <label className="form-label" style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <label
+                className="form-label"
+                style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
+              >
                 <Mail size={14} /> Email Address
               </label>
               <input
@@ -301,7 +335,10 @@ export const AuthPage = () => {
             </div>
 
             <div className="form-group" style={{ position: "relative" }}>
-              <label className="form-label" style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <label
+                className="form-label"
+                style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
+              >
                 <Lock size={14} /> Password
               </label>
               <div style={{ position: "relative" }}>

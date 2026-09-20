@@ -14,6 +14,18 @@ export const OTPModal = () => {
   const [timer, setTimer] = useState(30);
 
   useEffect(() => {
+    if (isOTPModalOpen) {
+      setDigits(["", "", "", ""]);
+      setTimer(30);
+      const focusTimer = setTimeout(() => {
+        const firstInput = document.getElementById("otp-input-0");
+        if (firstInput) firstInput.focus();
+      }, 50);
+      return () => clearTimeout(focusTimer);
+    }
+  }, [isOTPModalOpen, pendingOTPUser]);
+
+  useEffect(() => {
     let interval;
     if (isOTPModalOpen && timer > 0) {
       interval = setInterval(() => setTimer((t) => t - 1), 1000);
@@ -22,6 +34,11 @@ export const OTPModal = () => {
   }, [isOTPModalOpen, timer]);
 
   if (!isOTPModalOpen || !pendingOTPUser) return null;
+
+  const handleClose = () => {
+    setDigits(["", "", "", ""]);
+    setIsOTPModalOpen(false);
+  };
 
   const handleDigitChange = (index, value) => {
     if (!/^\d*$/.test(value)) return;
@@ -51,6 +68,7 @@ export const OTPModal = () => {
       return;
     }
     completeOTPVerification(code);
+    setDigits(["", "", "", ""]);
   };
 
   const handleAutofill = () => {
@@ -64,7 +82,7 @@ export const OTPModal = () => {
         style={{ maxWidth: "440px", textAlign: "center" }}
       >
         <button
-          onClick={() => setIsOTPModalOpen(false)}
+          onClick={handleClose}
           style={{
             position: "absolute",
             top: "1.2rem",
@@ -149,8 +167,15 @@ export const OTPModal = () => {
             ))}
           </div>
 
-          <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "1.2rem" }}>
-            Didn't receive the verification email? Check your spam folder or request a resend below.
+          <div
+            style={{
+              fontSize: "0.78rem",
+              color: "var(--text-muted)",
+              marginBottom: "1.2rem",
+            }}
+          >
+            Didn't receive the verification email? Check your spam folder or
+            request a resend below.
           </div>
 
           <button

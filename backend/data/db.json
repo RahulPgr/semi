@@ -25,7 +25,7 @@
       "operatingHours": "06:00 AM - 11:00 PM",
       "photos": [
         "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80"
       ]
     },
@@ -54,7 +54,7 @@
       "operatingHours": "05:00 AM - 12:00 AM",
       "photos": [
         "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80"
       ]
     },
@@ -82,7 +82,7 @@
       "operatingHours": "07:00 AM - 11:00 PM",
       "photos": [
         "https://images.unsplash.com/photo-1626245914510-824007c12358?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1626245914510-824007c12358?auto=format&fit=crop&w=800&q=80"
       ]
     },
@@ -111,7 +111,7 @@
       "operatingHours": "06:00 AM - 11:00 PM",
       "photos": [
         "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1613918108466-292b78a8ef95?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1626245914510-824007c12358?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80"
       ]
     },
@@ -139,71 +139,27 @@
       "operatingHours": "06:00 AM - 10:00 PM",
       "photos": [
         "https://images.unsplash.com/photo-1517649763962-0c623266010b?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1517649763962-0c623266010b?auto=format&fit=crop&w=800&q=80"
       ]
-    },
-    {
-      "id": "v_1789790611882",
-      "name": "playground",
-      "description": "cricket ground ",
-      "address": "6969,vastral,Ahmedabad ",
-      "shortLocation": "6969",
-      "sports": [
-        "Badminton",
-        "Cricket"
-      ],
-      "startingPrice": 20,
-      "rating": 5,
-      "reviewsCount": 0,
-      "status": "Approved",
-      "ownerId": "u2",
-      "image": "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
-      "amenities": [
-        "Air Conditioned",
-        "WiFi",
-        "Parking"
-      ],
-      "operatingHours": "06:00 AM - 11:00 PM",
-      "photos": [
-        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80"
-      ],
-      "adminComments": "Approved by Admin"
-    },
-    {
-      "id": "v_1789792909600",
-      "name": "badminton ",
-      "description": "5 star",
-      "address": "nikol",
-      "shortLocation": "nikol",
-      "sports": [
-        "Badminton"
-      ],
-      "startingPrice": 45,
-      "rating": 5,
-      "reviewsCount": 0,
-      "status": "Approved",
-      "ownerId": "u2",
-      "image": "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
-      "amenities": [
-        "Air Conditioned",
-        "WiFi",
-        "Parking"
-      ],
-      "operatingHours": "06:00 AM - 11:00 PM",
-      "photos": [
-        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80"
-      ],
-      "adminComments": "Approved by Admin"
     }
   ],
   "courts": [
     {
       "id": "c_cricket_1",
       "venueId": "v_cricket",
-      "name": "Box Cricket Pitch 1",
+      "name": "Box Cricket Pitch 1 (Main Turf)",
       "sport": "Cricket",
       "pricePerHour": 40,
+      "operatingHours": "06:00 - 23:00",
+      "status": "Available"
+    },
+    {
+      "id": "c_cricket_2",
+      "venueId": "v_cricket",
+      "name": "Box Cricket Pitch 2 (Pro Net Bay)",
+      "sport": "Cricket",
+      "pricePerHour": 45,
       "operatingHours": "06:00 - 23:00",
       "status": "Available"
     },
@@ -217,235 +173,72 @@
       "status": "Available"
     },
     {
+      "id": "c_football_2",
+      "venueId": "v_football",
+      "name": "Astro Pitch 2 (7-a-Side)",
+      "sport": "Football",
+      "pricePerHour": 70,
+      "operatingHours": "05:00 - 24:00",
+      "status": "Available"
+    },
+    {
       "id": "c_pickleball_1",
       "venueId": "v_pickleball",
-      "name": "Pickleball Court A",
+      "name": "Pickleball Court A (Pro Cushion)",
       "sport": "Pickleball",
       "pricePerHour": 32,
       "operatingHours": "07:00 - 23:00",
       "status": "Available"
     },
     {
+      "id": "c_pickleball_2",
+      "venueId": "v_pickleball",
+      "name": "Pickleball Court B (Glass Enclosure)",
+      "sport": "Pickleball",
+      "pricePerHour": 38,
+      "operatingHours": "07:00 - 23:00",
+      "status": "Available"
+    },
+    {
       "id": "c_badminton_1",
       "venueId": "v_badminton",
-      "name": "Badminton Court 1",
+      "name": "Badminton Court 1 (Wooden Floor)",
       "sport": "Badminton",
       "pricePerHour": 30,
       "operatingHours": "06:00 - 23:00",
       "status": "Available"
     },
     {
+      "id": "c_badminton_2",
+      "venueId": "v_badminton",
+      "name": "Badminton Court 2 (Synthetic Mat)",
+      "sport": "Badminton",
+      "pricePerHour": 32,
+      "operatingHours": "06:00 - 23:00",
+      "status": "Available"
+    },
+    {
       "id": "c_kabaddi_1",
       "venueId": "v_kabaddi",
-      "name": "Pro Kabaddi Mat 1",
+      "name": "Pro Kabaddi Mat 1 (Main Arena)",
       "sport": "Kabaddi",
       "pricePerHour": 35,
       "operatingHours": "06:00 - 22:00",
       "status": "Available"
-    }
-  ],
-  "bookings": [
-    {
-      "id": "b101",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_badminton",
-      "venueName": "Apex Badminton Hub",
-      "courtName": "Badminton Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "19:00 - 20:00",
-      "totalPrice": 30,
-      "status": "Confirmed",
-      "isSplitPay": true,
-      "splitPlayers": [
-        {
-          "name": "Alex Rivera (You)",
-          "email": "alex@example.com",
-          "share": 15,
-          "status": "Paid"
-        },
-        {
-          "name": "Sam Taylor",
-          "email": "sam@example.com",
-          "share": 15,
-          "status": "Pending Link Sent"
-        }
-      ],
-      "createdAt": "2026-09-18"
     },
     {
-      "id": "b1789790956667",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_pickleball",
-      "venueName": "Smash Pickleball Arena",
-      "courtName": "Pickleball Court A",
-      "sport": "Pickleball",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 32,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789791550893",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_1789790611882",
-      "venueName": "playground",
-      "courtName": "Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 20,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789791729974",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_1789790611882",
-      "venueName": "playground",
-      "courtName": "Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 20,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789792100656",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_cricket",
-      "venueName": "Thunder Box Cricket Complex",
-      "courtName": "Box Cricket Pitch 1",
-      "sport": "Cricket",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 40,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789792153723",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_cricket",
-      "venueName": "Thunder Box Cricket Complex",
-      "courtName": "Box Cricket Pitch 1",
-      "sport": "Cricket",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 40,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789792969300",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_1789790611882",
-      "venueName": "playground",
-      "courtName": "Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 20,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789795250922",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
+      "id": "c_kabaddi_2",
       "venueId": "v_kabaddi",
-      "venueName": "Pro Kabaddi Mat Arena",
-      "courtName": "Pro Kabaddi Mat 1",
+      "name": "Pro Kabaddi Mat 2 (Practice Bay)",
       "sport": "Kabaddi",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 35,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789795893602",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_badminton",
-      "venueName": "Apex Badminton Hub",
-      "courtName": "Badminton Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 30,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789796190126",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_1789792909600",
-      "venueName": "badminton ",
-      "courtName": "Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 45,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
-    },
-    {
-      "id": "b1789796209171",
-      "userId": "u1",
-      "userName": "Alex Rivera",
-      "userEmail": "alex@example.com",
-      "venueId": "v_1789792909600",
-      "venueName": "badminton ",
-      "courtName": "Court 1",
-      "sport": "Badminton",
-      "date": "2026-09-22",
-      "timeSlot": "18:00 - 19:00",
-      "totalPrice": 45,
-      "status": "Confirmed",
-      "isSplitPay": false,
-      "splitPlayers": [],
-      "createdAt": "2026-09-19"
+      "pricePerHour": 30,
+      "operatingHours": "06:00 - 22:00",
+      "status": "Available"
     }
   ],
+  "matches": [],
+  "bookings": [],
+  "reports": [],
   "users": [
     {
       "id": "u1",
@@ -460,8 +253,7 @@
         "Cricket",
         "Football",
         "Badminton"
-      ],
-      "token": "qc_session_1789883436438_u1"
+      ]
     },
     {
       "id": "u2",
@@ -475,8 +267,7 @@
       "favoriteSports": [
         "Badminton",
         "Pickleball"
-      ],
-      "token": null
+      ]
     },
     {
       "id": "u3",
@@ -504,110 +295,8 @@
       "favoriteSports": [
         "Football",
         "Cricket"
-      ],
-      "token": null
-    },
-    {
-      "id": "u_1789743704671",
-      "name": "Test User",
-      "email": "testuser2@example.com",
-      "password": "pass123",
-      "role": "User",
-      "status": "Active",
-      "avatar": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80",
-      "phone": "+1 555-0000",
-      "favoriteSports": [
-        "Cricket"
-      ]
-    },
-    {
-      "id": "u_test_persist",
-      "name": "Test User",
-      "email": "testuser2@example.com",
-      "password": "pass123",
-      "role": "User",
-      "status": "Active",
-      "avatar": "x",
-      "phone": "+1",
-      "favoriteSports": [
-        "Cricket"
-      ]
-    },
-    {
-      "id": "u_1789789760765",
-      "name": "rahul",
-      "email": "rahul@123",
-      "password": "123456",
-      "role": "User",
-      "status": "Active",
-      "avatar": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80",
-      "phone": "+1 555-0100",
-      "favoriteSports": [
-        "Cricket",
-        "Badminton"
       ]
     }
   ],
-  "reports": [
-    {
-      "id": "r1",
-      "type": "Booking Issue",
-      "userName": "Alex Rivera",
-      "venueName": "Apex Badminton Hub",
-      "status": "Open",
-      "createdAt": "2026-09-18"
-    }
-  ],
-  "matches": [
-    {
-      "id": "m_cricket",
-      "venueId": "v_cricket",
-      "venueName": "Thunder Box Cricket Complex",
-      "courtName": "Box Cricket Pitch 1",
-      "sport": "Cricket",
-      "date": "2026-09-22",
-      "timeSlot": "19:00 - 20:00",
-      "totalCost": 48,
-      "perPlayerPrice": 8,
-      "totalSlots": 6,
-      "filledSlots": 4,
-      "hostId": "u1",
-      "hostName": "Alex Rivera",
-      "hostAvatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
-      "skillLevel": "Casual / Beginner",
-      "description": "Box Cricket 6-a-side! Need 2 more solo players for a friendly match.",
-      "participants": [
-        {
-          "userId": "u1",
-          "name": "Alex Rivera",
-          "paid": true
-        }
-      ]
-    },
-    {
-      "id": "m_football",
-      "venueId": "v_football",
-      "venueName": "Velocity Football Turf",
-      "courtName": "Astro Pitch 1 (5-a-Side)",
-      "sport": "Football",
-      "date": "2026-09-21",
-      "timeSlot": "20:00 - 21:00",
-      "totalCost": 60,
-      "perPlayerPrice": 6,
-      "totalSlots": 10,
-      "filledSlots": 7,
-      "hostId": "u3",
-      "hostName": "Marcus Vance",
-      "hostAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80",
-      "skillLevel": "Open to All",
-      "description": "5-a-side casual football match! We have 7 players ready, need 3 more.",
-      "participants": [
-        {
-          "userId": "u3",
-          "name": "Marcus Vance",
-          "paid": true
-        }
-      ]
-    }
-  ]
+  "_seeded": true
 }

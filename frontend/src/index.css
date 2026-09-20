@@ -6,8 +6,8 @@
 
 :root {
   /* Fonts */
-  --font-primary: 'Plus Jakarta Sans', sans-serif;
-  --font-heading: 'Outfit', sans-serif;
+  --font-primary: "Plus Jakarta Sans", sans-serif;
+  --font-heading: "Outfit", sans-serif;
 
   /* Color Palette - Dark Obsidian */
   --bg-main: #090d16;
@@ -21,17 +21,17 @@
   --border-glow: rgba(99, 102, 241, 0.45);
 
   /* Vibrant Accents */
-  --accent-primary: #6366f1;       /* Electric Indigo */
+  --accent-primary: #6366f1; /* Electric Indigo */
   --accent-primary-hover: #4f46e5;
   --accent-light: #818cf8;
 
-  --accent-emerald: #10b981;     /* Neon Mint Emerald */
+  --accent-emerald: #10b981; /* Neon Mint Emerald */
   --accent-mint: #34d399;
 
-  --accent-cyan: #06b6d4;        /* Vibrant Cyan */
-  --accent-warning: #f59e0b;     /* Amber Gold */
-  --accent-danger: #f43f5e;      /* Rose Red */
-  --accent-purple: #a855f7;      /* Royal Purple */
+  --accent-cyan: #06b6d4; /* Vibrant Cyan */
+  --accent-warning: #f59e0b; /* Amber Gold */
+  --accent-danger: #f43f5e; /* Rose Red */
+  --accent-purple: #a855f7; /* Royal Purple */
 
   /* Text Contrast Colors */
   --text-main: #ffffff;
@@ -63,13 +63,26 @@ body {
   min-height: 100vh;
   line-height: 1.6;
   overflow-x: hidden;
-  background-image: 
-    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.1) 0%, transparent 45%),
-    radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.1) 0%, transparent 45%);
+  background-image:
+    radial-gradient(
+      circle at 15% 15%,
+      rgba(99, 102, 241, 0.1) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      rgba(16, 185, 129, 0.1) 0%,
+      transparent 45%
+    );
   background-attachment: fixed;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-heading);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -81,7 +94,10 @@ a {
   text-decoration: none;
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
 }
 
@@ -103,8 +119,12 @@ button, input, select, textarea {
 
 /* --- Keyframe Animations --- */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .animate-fade {
@@ -136,7 +156,11 @@ button, input, select, textarea {
 
 /* Active State: Vibrant Indigo Filled Capsule with White Text */
 .nav-tab-active {
-  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-primary-hover) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    var(--accent-primary) 0%,
+    var(--accent-primary-hover) 100%
+  ) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   border-color: var(--accent-primary) !important;
@@ -144,7 +168,11 @@ button, input, select, textarea {
 }
 
 .nav-tab-active-cyan {
-  background: linear-gradient(135deg, var(--accent-cyan) 0%, #0284c7 100%) !important;
+  background: linear-gradient(
+    135deg,
+    var(--accent-cyan) 0%,
+    #0284c7 100%
+  ) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   border-color: var(--accent-cyan) !important;
@@ -152,7 +180,11 @@ button, input, select, textarea {
 }
 
 .nav-tab-active-emerald {
-  background: linear-gradient(135deg, var(--accent-emerald) 0%, #059669 100%) !important;
+  background: linear-gradient(
+    135deg,
+    var(--accent-emerald) 0%,
+    #059669 100%
+  ) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   border-color: var(--accent-emerald) !important;
@@ -198,7 +230,11 @@ button, input, select, textarea {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-primary-hover) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--accent-primary) 0%,
+    var(--accent-primary-hover) 100%
+  );
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.45);
@@ -276,7 +312,8 @@ button, input, select, textarea {
   color: var(--text-muted);
 }
 
-.form-input, .form-textarea {
+.form-input,
+.form-textarea {
   width: 100%;
   padding: 0.75rem 1rem;
   background: rgba(15, 23, 42, 0.95);
@@ -318,7 +355,9 @@ button, input, select, textarea {
   color-scheme: dark;
 }
 
-.form-input:focus, .form-select:focus, .form-textarea:focus {
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
 }
@@ -405,21 +444,49 @@ button, input, select, textarea {
 }
 
 @keyframes modalPop {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 /* Grids */
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+}
 
 @media (max-width: 1024px) {
-  .grid-4 { grid-template-columns: repeat(2, 1fr); }
-  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
-  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
-  .container { padding: 0 1rem; }
+  .grid-4,
+  .grid-3,
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .container {
+    padding: 0 1rem;
+  }
 }

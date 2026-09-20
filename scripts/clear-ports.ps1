@@ -1,4 +1,4 @@
-$ports = @(3001, 3002, 3003, 5173, 5174, 5175, 4173)
+$ports = (3000..3010) + (5173..5190) + @(4173)
 foreach ($port in $ports) {
     try {
         $processes = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue |
@@ -8,8 +8,9 @@ foreach ($port in $ports) {
             Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
         }
     } catch {
-        # Ignore port cleanup errors; they are non-fatal for startup
+        # Ignore port cleanup errors
     }
 }
 
 Write-Host "Cleared stale app ports."
+

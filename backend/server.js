@@ -42,7 +42,10 @@ app.options("*", cors());
 app.use(express.json());
 app.use("/api", router);
 
-const distPath = path.resolve(__dirname, "..", "dist");
+const frontendDistPath = path.resolve(__dirname, "..", "frontend", "dist");
+const rootDistPath = path.resolve(__dirname, "..", "dist");
+const distPath = fs.existsSync(frontendDistPath) ? frontendDistPath : rootDistPath;
+
 if (fs.existsSync(distPath)) {
   app.use(express.static(distPath));
 

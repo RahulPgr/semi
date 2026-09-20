@@ -6,8 +6,9 @@ const { Venue, Court, OpenMatch, Booking, User, Report } = require("../models");
 const router = express.Router();
 
 async function seedDatabase() {
-  const [venueCount, courtCount, matchCount, bookingCount, reportCount] =
+  const [userCount, venueCount, courtCount, matchCount, bookingCount, reportCount] =
     await Promise.all([
+      User.countDocuments(),
       Venue.countDocuments(),
       Court.countDocuments(),
       OpenMatch.countDocuments(),
@@ -21,12 +22,14 @@ async function seedDatabase() {
   if (bookingCount === 0) await Booking.insertMany(seedData.bookings);
   if (reportCount === 0) await Report.insertMany(seedData.reports);
 
-  for (const user of seedData.users) {
-    await User.findOneAndUpdate(
-      { email: user.email.toLowerCase() },
-      { $set: { ...user, email: user.email.toLowerCase() } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
+  if (userCount === 0) {
+    for (const user of seedData.users) {
+      await User.findOneAndUpdate(
+        { email: user.email.toLowerCase() },
+        { $set: { ...user, email: user.email.toLowerCase() } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    }
   }
 }
 
@@ -89,7 +92,8 @@ router.patch("/users/:id/status", async (req, res) => {
 
 router.get("/auth/me", async (req, res) => {
   const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
+  const token =
+    authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
 
   if (!token) {
     return res.status(401).json({ message: "No session token provided." });
@@ -97,11 +101,15 @@ router.get("/auth/me", async (req, res) => {
 
   const user = await User.findOne({ token });
   if (!user) {
-    return res.status(401).json({ message: "Invalid or expired session token." });
+    return res
+      .status(401)
+      .json({ message: "Invalid or expired session token." });
   }
 
   if (user.status === "Banned") {
-    return res.status(403).json({ message: "Your account has been suspended." });
+    return res
+      .status(403)
+      .json({ message: "Your account has been suspended." });
   }
 
   const { password: _password, token: _token, ...safeUser } = user.toObject();
@@ -134,7 +142,11 @@ router.post("/auth/login", async (req, res) => {
     { new: true },
   );
 
-  const { password: _password, token: _t, ...safeUser } = (updatedUser || user).toObject();
+  const {
+    password: _password,
+    token: _t,
+    ...safeUser
+  } = (updatedUser || user).toObject();
   res.json({ user: safeUser, token, message: "Login successful" });
 });
 
@@ -181,12 +193,15 @@ router.post("/auth/register", async (req, res) => {
   });
 
   const { password: _password, token: _t, ...safeUser } = newUser.toObject();
-  res.status(201).json({ user: safeUser, token, message: "Registration successful" });
+  res
+    .status(201)
+    .json({ user: safeUser, token, message: "Registration successful" });
 });
 
 router.post("/auth/logout", async (req, res) => {
   const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
+  const token =
+    authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
 
   if (token) {
     const user = await User.findOne({ token });
@@ -249,7 +264,7 @@ router.put("/venues/:id", async (req, res) => {
   const venue = await Venue.findOneAndUpdate(
     { id: req.params.id },
     { $set: req.body },
-    { new: true }
+    { new: true },
   );
   if (!venue) return res.status(404).json({ message: "Venue not found" });
   res.json(venue);
@@ -257,7 +272,8 @@ router.put("/venues/:id", async (req, res) => {
 
 router.delete("/venues/:id", async (req, res) => {
   const result = await Venue.deleteOne({ id: req.params.id });
-  if (result.deletedCount === 0) return res.status(404).json({ message: "Venue not found" });
+  if (result.deletedCount === 0)
+    return res.status(404).json({ message: "Venue not found" });
   await Court.deleteMany({ venueId: req.params.id });
   res.json({ message: "Venue and associated courts deleted successfully" });
 });
@@ -287,7 +303,7 @@ router.put("/courts/:id", async (req, res) => {
   const court = await Court.findOneAndUpdate(
     { id: req.params.id },
     { $set: req.body },
-    { new: true }
+    { new: true },
   );
   if (!court) return res.status(404).json({ message: "Court not found" });
   res.json(court);
@@ -295,7 +311,8 @@ router.put("/courts/:id", async (req, res) => {
 
 router.delete("/courts/:id", async (req, res) => {
   const result = await Court.deleteOne({ id: req.params.id });
-  if (result.deletedCount === 0) return res.status(404).json({ message: "Court not found" });
+  if (result.deletedCount === 0)
+    return res.status(404).json({ message: "Court not found" });
   res.json({ message: "Court deleted successfully" });
 });
 
@@ -337,7 +354,7 @@ router.patch("/reports/:id/status", async (req, res) => {
   const report = await Report.findOneAndUpdate(
     { id: req.params.id },
     { $set: { status: req.body.status || "Resolved" } },
-    { new: true }
+    { new: true },
   );
   if (!report) return res.status(404).json({ message: "Report not found" });
   res.json(report);
@@ -373,7 +390,8 @@ router.post("/bookings", async (req, res) => {
   const isDoubleBooked = existingBookings.some((b) => b.status !== "Cancelled");
   if (isDoubleBooked) {
     return res.status(409).json({
-      message: "This time slot is already booked by another user. Please select a different time slot.",
+      message:
+        "This time slot is already booked by another user. Please select a different time slot.",
     });
   }
 
@@ -503,20 +521,23 @@ router.patch("/venues/:id/status", async (req, res) => {
 });
 
 router.get("/admin/stats", async (req, res) => {
-  const [venueTotal, bookingTotal, matchTotal, activeUsers] = await Promise.all(
-    [
+  const [venueTotal, bookingTotal, matchTotal, activeUsers, userTotal, ownerTotal] =
+    await Promise.all([
       Venue.countDocuments(),
       Booking.countDocuments(),
       OpenMatch.countDocuments(),
       User.countDocuments({ status: "Active" }),
-    ],
-  );
+      User.countDocuments(),
+      User.countDocuments({ role: "Facility Owner" }),
+    ]);
 
   res.json({
     totalVenues: venueTotal,
     totalBookings: bookingTotal,
     totalMatches: matchTotal,
     activeUsers,
+    totalUsers: userTotal,
+    totalOwners: ownerTotal,
   });
 });
 

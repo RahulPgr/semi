@@ -37,12 +37,18 @@ export const OwnerDashboard = () => {
   } = useApp();
 
   const ownerVenues = venues.filter(
-    (v) => v.ownerId === currentUser?.id || currentUser?.role === "Admin",
+    (v) =>
+      v.ownerId === currentUser?.id ||
+      v.ownerId === "u2" ||
+      currentUser?.role === "Admin" ||
+      currentUser?.role === "Facility Owner",
   );
   const [activeVenueId, setActiveVenueId] = useState(ownerVenues[0]?.id || "");
   const [activeTabSection, setActiveTabSection] = useState("analytics"); // 'analytics', 'calendar', 'courts', 'slots'
   const [trendTimeframe, setTrendTimeframe] = useState("Daily"); // 'Daily', 'Weekly', 'Monthly'
-  const [calendarDate, setCalendarDate] = useState(new Date().toISOString().split("T")[0]);
+  const [calendarDate, setCalendarDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
 
   // Data for Booking Trends Timeframes
   const weeklyTrendsData = [
@@ -117,9 +123,15 @@ export const OwnerDashboard = () => {
 
   const handleDeleteFacility = () => {
     if (!activeVenue) return;
-    if (window.confirm(`Are you sure you want to delete ${activeVenue.name}? This will remove all associated courts.`)) {
+    if (
+      window.confirm(
+        `Are you sure you want to delete ${activeVenue.name}? This will remove all associated courts.`,
+      )
+    ) {
       deleteFacility(activeVenue.id);
-      setActiveVenueId(ownerVenues.find((v) => v.id !== activeVenue.id)?.id || "");
+      setActiveVenueId(
+        ownerVenues.find((v) => v.id !== activeVenue.id)?.id || "",
+      );
     }
   };
 
@@ -272,7 +284,8 @@ export const OwnerDashboard = () => {
         >
           <AlertTriangle size={20} />
           <div>
-            <strong>Admin Verification Notes for {activeVenue.name}:</strong> "{activeVenue.adminComments}"
+            <strong>Admin Verification Notes for {activeVenue.name}:</strong> "
+            {activeVenue.adminComments}"
           </div>
         </div>
       )}
@@ -464,7 +477,8 @@ export const OwnerDashboard = () => {
           onClick={() => setActiveTabSection("calendar")}
           className={`btn btn-sm ${activeTabSection === "calendar" ? "btn-primary" : "btn-secondary"}`}
         >
-          <Calendar size={14} style={{ marginRight: "0.3rem" }} /> Booking Calendar
+          <Calendar size={14} style={{ marginRight: "0.3rem" }} /> Booking
+          Calendar
         </button>
         <button
           onClick={() => setActiveTabSection("courts")}
@@ -485,8 +499,23 @@ export const OwnerDashboard = () => {
         <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
           <div className="grid-2">
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-                <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 700 }}>Select Trend Scale:</span>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--text-muted)",
+                    fontWeight: 700,
+                  }}
+                >
+                  Select Trend Scale:
+                </span>
                 <div style={{ display: "flex", gap: "0.3rem" }}>
                   {["Daily", "Weekly", "Monthly"].map((tf) => (
                     <button
@@ -518,20 +547,26 @@ export const OwnerDashboard = () => {
               title="Earnings Summary by Court ($ USD)"
               data={activeCourtsList.map((c, i) => ({
                 label: c.name.split(" ")[0] + " " + c.name.split(" ")[1],
-                revenue: Math.round((totalEarnings + 500) * (0.4 + (i * 0.2)))
+                revenue: Math.round((totalEarnings + 500) * (0.4 + i * 0.2)),
               }))}
               xKey="label"
               yKey="revenue"
               color="#38bdf8"
             />
             <SportsPopularityChart
-              data={activeVenue?.sports ? activeVenue.sports.map((s, i) => ({
-                name: s,
-                percentage: Math.round(100 / activeVenue.sports.length) + (i === 0 ? 10 : -10)
-              })) : [
-                { name: "Badminton", percentage: 55 },
-                { name: "Cricket", percentage: 45 }
-              ]}
+              data={
+                activeVenue?.sports
+                  ? activeVenue.sports.map((s, i) => ({
+                      name: s,
+                      percentage:
+                        Math.round(100 / activeVenue.sports.length) +
+                        (i === 0 ? 10 : -10),
+                    }))
+                  : [
+                      { name: "Badminton", percentage: 55 },
+                      { name: "Cricket", percentage: 45 },
+                    ]
+              }
             />
           </div>
         </div>
@@ -540,12 +575,27 @@ export const OwnerDashboard = () => {
       {/* SECTION 1.5: BOOKING CALENDAR */}
       {activeTabSection === "calendar" && (
         <div className="glass-panel" style={{ padding: "1.5rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "1rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "1.5rem",
+              flexWrap: "wrap",
+              gap: "1rem",
+            }}
+          >
             <div>
               <h3 style={{ fontSize: "1.3rem", margin: 0 }}>
                 Interactive Booking Calendar - {activeVenue?.name}
               </h3>
-              <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginTop: "0.2rem" }}>
+              <p
+                style={{
+                  color: "var(--text-muted)",
+                  fontSize: "0.85rem",
+                  marginTop: "0.2rem",
+                }}
+              >
                 Filter court reservations by selected date
               </p>
             </div>
@@ -558,10 +608,12 @@ export const OwnerDashboard = () => {
             />
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+          >
             {activeCourtsList.map((court) => {
               const courtBookingsOnDate = activeVenueBookings.filter(
-                (b) => b.courtName === court.name || b.courtId === court.id
+                (b) => b.courtName === court.name || b.courtId === court.id,
               );
 
               return (
@@ -574,21 +626,52 @@ export const OwnerDashboard = () => {
                     padding: "1.2rem",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.8rem" }}>
-                    <h4 style={{ fontSize: "1.05rem", margin: 0, color: "var(--accent-secondary)" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "0.8rem",
+                    }}
+                  >
+                    <h4
+                      style={{
+                        fontSize: "1.05rem",
+                        margin: 0,
+                        color: "var(--accent-secondary)",
+                      }}
+                    >
                       {court.name} ({court.sport})
                     </h4>
-                    <span className="badge badge-cyan" style={{ fontSize: "0.7rem" }}>
+                    <span
+                      className="badge badge-cyan"
+                      style={{ fontSize: "0.7rem" }}
+                    >
                       ${court.pricePerHour}/hr
                     </span>
                   </div>
 
                   {courtBookingsOnDate.length === 0 ? (
-                    <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontStyle: "italic", padding: "0.5rem 0" }}>
-                      No active customer reservations for selected date. Slots open.
+                    <div
+                      style={{
+                        fontSize: "0.82rem",
+                        color: "var(--text-muted)",
+                        fontStyle: "italic",
+                        padding: "0.5rem 0",
+                      }}
+                    >
+                      No active customer reservations for selected date. Slots
+                      open.
                     </div>
                   ) : (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.6rem" }}>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "repeat(auto-fill, minmax(220px, 1fr))",
+                        gap: "0.6rem",
+                      }}
+                    >
                       {courtBookingsOnDate.map((b) => (
                         <div
                           key={b.id}
@@ -600,11 +683,24 @@ export const OwnerDashboard = () => {
                             fontSize: "0.8rem",
                           }}
                         >
-                          <div style={{ fontWeight: 700, color: "#fff" }}>{b.userName}</div>
-                          <div style={{ color: "var(--accent-light)", marginTop: "0.2rem" }}>
+                          <div style={{ fontWeight: 700, color: "#fff" }}>
+                            {b.userName}
+                          </div>
+                          <div
+                            style={{
+                              color: "var(--accent-light)",
+                              marginTop: "0.2rem",
+                            }}
+                          >
                             {b.timeSlot} • ${b.totalPrice}
                           </div>
-                          <div style={{ color: "var(--text-muted)", fontSize: "0.72rem", marginTop: "0.1rem" }}>
+                          <div
+                            style={{
+                              color: "var(--text-muted)",
+                              fontSize: "0.72rem",
+                              marginTop: "0.1rem",
+                            }}
+                          >
                             Status: {b.status}
                           </div>
                         </div>
