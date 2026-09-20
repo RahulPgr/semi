@@ -149,7 +149,7 @@ export const SplitPayModal = () => {
                     <button
                       onClick={() => handleSimulatePayment(player.email)}
                       className="btn btn-primary btn-sm"
-                      title="Simulate Instant Payment"
+                      title="Complete Teammate Share Payment"
                       style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}
                     >
                       <DollarSign size={12} /> Pay Now

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Users, Plus, Calendar, Clock, DollarSign, Award, MapPin, CheckCircle2, UserCheck } from 'lucide-react';
+import { Users, Plus, Calendar, Clock, DollarSign, UserCheck, Shield } from 'lucide-react';
 
-export const SoloMatchmaking = ({ onOpenCreateModal }) => {
-  const { openMatches, joinOpenMatch, currentUser } = useApp();
+export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
+  const { openMatches, joinOpenMatch, currentUser, showToast } = useApp();
 
   const [sportFilter, setSportFilter] = useState('All');
   const [skillFilter, setSkillFilter] = useState('All');
@@ -20,6 +20,19 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
     return matchesSport && matchesSkill;
   });
 
+  const handleJoinMatch = async (matchId) => {
+    if (!currentUser) {
+      showToast('Please sign in to join open solo matches.', 'info');
+      if (onNavigateTab) onNavigateTab('auth');
+      return;
+    }
+    try {
+      await joinOpenMatch(matchId);
+    } catch (err) {
+      showToast(err.message || 'Failed to join match', 'error');
+    }
+  };
+
   return (
     <div className="container animate-fade" style={{ paddingTop: '2.5rem', paddingBottom: '4rem' }}>
       {/* Page Header */}
@@ -35,13 +48,13 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
           <div className="badge badge-cyan" style={{ marginBottom: '0.4rem' }}>
             <Users size={14} /> Solo Player Matchmaking
           </div>
-          <h1 style={{ fontSize: '2.2rem', margin: 0 }}>Join an Open Game</h1>
+          <h1 style={{ fontSize: '2.2rem', margin: 0, fontWeight: 800 }}>Join an Open Game</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.3rem' }}>
             Find matches with open player slots in your area. RSVP & pay only your fraction of the court!
           </p>
         </div>
 
-        <button onClick={onOpenCreateModal} className="btn btn-primary" style={{ padding: '0.85rem 1.4rem' }}>
+        <button type="button" onClick={onOpenCreateModal} className="btn btn-primary" style={{ padding: '0.85rem 1.4rem', fontWeight: 700 }}>
           <Plus size={18} /> Host Open Match
         </button>
       </div>
@@ -53,6 +66,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
           {['All', 'Cricket', 'Football', 'Pickleball', 'Badminton', 'Kabaddi'].map(s => (
             <button
               key={s}
+              type="button"
               onClick={() => setSportFilter(s)}
               className={`btn btn-sm ${sportFilter === s ? 'btn-accent' : 'btn-secondary'}`}
               style={{ fontSize: '0.78rem' }}
@@ -68,12 +82,13 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
             className="form-select"
             value={skillFilter}
             onChange={(e) => setSkillFilter(e.target.value)}
-            style={{ width: 'auto', padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}
+            style={{ width: 'auto', padding: '0.45rem 2rem 0.45rem 0.8rem', fontSize: '0.82rem' }}
           >
             <option value="All">All Skill Levels</option>
             <option value="Casual / Beginner">Casual / Beginner</option>
             <option value="Intermediate">Intermediate</option>
             <option value="Advanced / Competitive">Advanced / Competitive</option>
+            <option value="Open to All">Open to All</option>
           </select>
         </div>
       </div>
@@ -86,7 +101,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
           <p style={{ fontSize: '0.85rem', color: 'var(--text-subtle)', margin: '0.5rem 0 1.5rem 0' }}>
             Be the first to create an open match for solo players to join!
           </p>
-          <button onClick={onOpenCreateModal} className="btn btn-primary">
+          <button type="button" onClick={onOpenCreateModal} className="btn btn-primary">
             <Plus size={16} /> Host an Open Match Now
           </button>
         </div>
@@ -94,7 +109,13 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
         <div className="grid-2">
           {filteredMatches.map(match => {
             const isFullyBooked = match.filledSlots >= match.totalSlots;
-            const isUserJoined = match.participants?.some(p => p.userId === currentUser?.id);
+            const isUserJoined = Boolean(
+              currentUser && (
+                match.hostId === currentUser.id ||
+                match.participants?.some(p => p.userId === currentUser.id) ||
+                match.players?.some(p => p.userId === currentUser.id)
+              )
+            );
             const slotsPct = Math.min(100, (match.filledSlots / match.totalSlots) * 100);
 
             return (
@@ -118,7 +139,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
                   </div>
 
                   {/* Venue Details */}
-                  <h3 style={{ fontSize: '1.2rem', marginBottom: '0.4rem' }}>{match.venueName}</h3>
+                  <h3 style={{ fontSize: '1.2rem', marginBottom: '0.4rem', fontWeight: 700 }}>{match.venueName}</h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '0.8rem' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Calendar size={14} style={{ color: 'var(--accent-primary)' }} /> {match.date}
@@ -168,17 +189,19 @@ export const SoloMatchmaking = ({ onOpenCreateModal }) => {
                   </div>
 
                   {isUserJoined ? (
-                    <button className="btn btn-secondary btn-sm" disabled style={{ color: 'var(--accent-light)' }}>
+                    <button type="button" className="btn btn-secondary btn-sm" disabled style={{ color: 'var(--accent-emerald)', borderColor: 'rgba(16, 185, 129, 0.4)' }}>
                       <UserCheck size={16} /> Joined & Paid
                     </button>
                   ) : isFullyBooked ? (
-                    <button className="btn btn-secondary btn-sm" disabled>
+                    <button type="button" className="btn btn-secondary btn-sm" disabled>
                       Match Full
                     </button>
                   ) : (
                     <button
-                      onClick={() => joinOpenMatch(match.id)}
+                      type="button"
+                      onClick={() => handleJoinMatch(match.id)}
                       className="btn btn-accent btn-sm"
+                      style={{ fontWeight: 700 }}
                     >
                       <DollarSign size={14} /> RSVP & Pay ${match.perPlayerPrice.toFixed(2)}
                     </button>

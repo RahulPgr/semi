@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Users, X, Plus } from 'lucide-react';
 
@@ -6,36 +6,59 @@ export const CreateMatchModal = () => {
   const { isCreateMatchModalOpen, setIsCreateMatchModalOpen, venues, courts, createOpenMatch } = useApp();
 
   const approvedVenues = venues.filter(v => v.status === 'Approved');
-  const [selectedVenueId, setSelectedVenueId] = useState(approvedVenues[0]?.id || '');
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  const [selectedVenueId, setSelectedVenueId] = useState('');
   const [selectedCourtId, setSelectedCourtId] = useState('');
   const [sport, setSport] = useState('Cricket');
-  const [date, setDate] = useState('2026-09-22');
+  const [date, setDate] = useState(todayStr);
   const [timeSlot, setTimeSlot] = useState('18:00 - 19:00');
   const [totalCost, setTotalCost] = useState(40);
   const [totalSlots, setTotalSlots] = useState(6);
   const [skillLevel, setSkillLevel] = useState('Intermediate');
   const [description, setDescription] = useState('Looking for players to complete our session!');
 
+  // Sync initial venue selection when modal opens or approvedVenues change
+  useEffect(() => {
+    if (approvedVenues.length > 0 && (!selectedVenueId || !approvedVenues.some(v => v.id === selectedVenueId))) {
+      setSelectedVenueId(approvedVenues[0].id);
+      if (approvedVenues[0].sports?.length > 0) {
+        setSport(approvedVenues[0].sports[0]);
+      }
+    }
+  }, [approvedVenues, isCreateMatchModalOpen]);
+
+  // Sync courts for selected venue
+  const currentVenue = venues.find(v => v.id === selectedVenueId) || approvedVenues[0];
+  const venueCourts = courts.filter(c => c.venueId === (currentVenue?.id || selectedVenueId));
+
+  useEffect(() => {
+    if (venueCourts.length > 0) {
+      setSelectedCourtId(venueCourts[0].id);
+    }
+  }, [selectedVenueId, courts]);
+
   if (!isCreateMatchModalOpen) return null;
 
-  const currentVenue = venues.find(v => v.id === selectedVenueId) || approvedVenues[0];
-  const venueCourts = courts.filter(c => c.venueId === selectedVenueId);
-
-  const perPlayerCost = (totalCost / (totalSlots || 1)).toFixed(2);
+  const parsedCost = Math.max(1, parseFloat(totalCost) || 40);
+  const parsedSlots = Math.max(1, parseInt(totalSlots) || 6);
+  const perPlayerCost = (parsedCost / parsedSlots).toFixed(2);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!currentVenue) return;
+
     const courtObj = courts.find(c => c.id === selectedCourtId) || venueCourts[0];
 
     createOpenMatch({
       venueId: currentVenue.id,
       venueName: currentVenue.name,
-      courtName: courtObj ? courtObj.name : 'Court 1',
+      courtName: courtObj ? courtObj.name : `${sport} Court 1`,
       sport,
       date,
       timeSlot,
-      totalCost: parseFloat(totalCost),
-      totalSlots: parseInt(totalSlots),
+      totalCost: parsedCost,
+      totalSlots: parsedSlots,
       skillLevel,
       description
     });
@@ -45,6 +68,7 @@ export const CreateMatchModal = () => {
     <div className="modal-overlay">
       <div className="modal-content animate-fade" style={{ maxWidth: '560px' }}>
         <button
+          type="button"
           onClick={() => setIsCreateMatchModalOpen(false)}
           style={{
             position: 'absolute',
@@ -83,11 +107,11 @@ export const CreateMatchModal = () => {
             <label className="form-label">Select Sports Venue</label>
             <select
               className="form-select"
-              value={selectedVenueId}
+              value={selectedVenueId || approvedVenues[0]?.id || ''}
               onChange={(e) => {
                 setSelectedVenueId(e.target.value);
                 const v = venues.find(v => v.id === e.target.value);
-                if (v && v.sports.length > 0) setSport(v.sports[0]);
+                if (v && v.sports?.length > 0) setSport(v.sports[0]);
               }}
             >
               {approvedVenues.map(v => (
@@ -95,6 +119,21 @@ export const CreateMatchModal = () => {
               ))}
             </select>
           </div>
+
+          {venueCourts.length > 0 && (
+            <div className="form-group">
+              <label className="form-label">Select Court</label>
+              <select
+                className="form-select"
+                value={selectedCourtId || venueCourts[0]?.id || ''}
+                onChange={(e) => setSelectedCourtId(e.target.value)}
+              >
+                {venueCourts.map(c => (
+                  <option key={c.id} value={c.id}>{c.name} (${c.pricePerHour}/hr)</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid-2">
             <div className="form-group">
@@ -134,11 +173,14 @@ export const CreateMatchModal = () => {
             <div className="form-group">
               <label className="form-label">Time Slot</label>
               <select className="form-select" value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)}>
+                <option value="06:00 - 07:00">06:00 AM - 07:00 AM</option>
                 <option value="07:00 - 08:00">07:00 AM - 08:00 AM</option>
+                <option value="08:00 - 09:00">08:00 AM - 09:00 AM</option>
                 <option value="17:00 - 18:00">05:00 PM - 06:00 PM</option>
                 <option value="18:00 - 19:00">06:00 PM - 07:00 PM</option>
                 <option value="19:00 - 20:00">07:00 PM - 08:00 PM</option>
                 <option value="20:00 - 21:00">08:00 PM - 09:00 PM</option>
+                <option value="21:00 - 22:00">09:00 PM - 10:00 PM</option>
               </select>
             </div>
           </div>

@@ -112,11 +112,11 @@ export const initialVenues = [
 ];
 
 export const initialCourts = [
-  { id: 'c_cricket_1', venueId: 'v_cricket', name: 'Box Cricket Pitch 1', sport: 'Cricket', pricePerHour: 40, operatingHours: '06:00 - 23:00', status: 'Available' },
-  { id: 'c_football_1', venueId: 'v_football', name: 'Astro Pitch 1 (5-a-Side)', sport: 'Football', pricePerHour: 50, operatingHours: '05:00 - 24:00', status: 'Available' },
-  { id: 'c_pickleball_1', venueId: 'v_pickleball', name: 'Pickleball Court A', sport: 'Pickleball', pricePerHour: 32, operatingHours: '07:00 - 23:00', status: 'Available' },
-  { id: 'c_badminton_1', venueId: 'v_badminton', name: 'Badminton Court 1', sport: 'Badminton', pricePerHour: 30, operatingHours: '06:00 - 23:00', status: 'Available' },
-  { id: 'c_kabaddi_1', venueId: 'v_kabaddi', name: 'Pro Kabaddi Mat 1', sport: 'Kabaddi', pricePerHour: 35, operatingHours: '06:00 - 22:00', status: 'Available' }
+  { id: 'c_cricket_1', venueId: 'v_cricket', name: 'Box Cricket Pitch 1', sport: 'Cricket', pricePerHour: 40, operatingHours: '06:00 - 23:00', status: 'Available', blockedSlots: ['17:00 - 18:00'] },
+  { id: 'c_football_1', venueId: 'v_football', name: 'Astro Pitch 1 (5-a-Side)', sport: 'Football', pricePerHour: 50, operatingHours: '05:00 - 24:00', status: 'Available', blockedSlots: ['21:00 - 22:00'] },
+  { id: 'c_pickleball_1', venueId: 'v_pickleball', name: 'Pickleball Court A', sport: 'Pickleball', pricePerHour: 32, operatingHours: '07:00 - 23:00', status: 'Available', blockedSlots: ['17:00 - 18:00'] },
+  { id: 'c_badminton_1', venueId: 'v_badminton', name: 'Badminton Court 1', sport: 'Badminton', pricePerHour: 30, operatingHours: '06:00 - 23:00', status: 'Available', blockedSlots: ['18:00 - 19:00'] },
+  { id: 'c_kabaddi_1', venueId: 'v_kabaddi', name: 'Pro Kabaddi Mat 1', sport: 'Kabaddi', pricePerHour: 35, operatingHours: '06:00 - 22:00', status: 'Available', blockedSlots: ['07:00 - 08:00'] }
 ];
 
 export const initialOpenMatches = [
@@ -219,6 +219,81 @@ export const initialOpenMatches = [
 
 export const initialBookings = [
   {
+    id: 'b_match_m_pickleball',
+    userId: 'u1',
+    userName: 'Alex Rivera',
+    userEmail: 'alex@example.com',
+    venueId: 'v_pickleball',
+    venueName: 'Smash Pickleball Arena',
+    courtName: 'Pickleball Court A (Solo Host)',
+    sport: 'Pickleball',
+    date: '2026-09-23',
+    timeSlot: '18:00 - 19:00',
+    totalPrice: 8.00,
+    status: 'Confirmed',
+    bookingCategory: 'Solo',
+    isSoloMatch: true,
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-20'
+  },
+  {
+    id: 'b_match_m_badminton',
+    userId: 'u1',
+    userName: 'Alex Rivera',
+    userEmail: 'alex@example.com',
+    venueId: 'v_badminton',
+    venueName: 'Apex Badminton Hub',
+    courtName: 'Badminton Court 1 (Solo Host)',
+    sport: 'Badminton',
+    date: '2026-09-20',
+    timeSlot: '18:00 - 19:00',
+    totalPrice: 7.50,
+    status: 'Confirmed',
+    bookingCategory: 'Solo',
+    isSoloMatch: true,
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-20'
+  },
+  {
+    id: 'b_match_m_cricket',
+    userId: 'u1',
+    userName: 'Alex Rivera',
+    userEmail: 'alex@example.com',
+    venueId: 'v_cricket',
+    venueName: 'Thunder Box Cricket Complex',
+    courtName: 'Box Cricket Pitch 1 (Solo Host)',
+    sport: 'Cricket',
+    date: '2026-09-22',
+    timeSlot: '19:00 - 20:00',
+    totalPrice: 8.00,
+    status: 'Confirmed',
+    bookingCategory: 'Solo',
+    isSoloMatch: true,
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-20'
+  },
+  {
+    id: 'b100',
+    userId: 'u3',
+    userName: 'Marcus Vance',
+    userEmail: 'marcus@example.com',
+    venueId: 'v_pickleball',
+    venueName: 'Smash Pickleball Arena',
+    courtName: 'Pickleball Court A',
+    sport: 'Pickleball',
+    date: '2026-09-20',
+    timeSlot: '08:00 - 09:00',
+    totalPrice: 32,
+    status: 'Confirmed',
+    bookingCategory: 'Standard',
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-19'
+  },
+  {
     id: 'b101',
     userId: 'u1',
     userName: 'Alex Rivera',
@@ -231,12 +306,69 @@ export const initialBookings = [
     timeSlot: '19:00 - 20:00',
     totalPrice: 30,
     status: 'Confirmed',
+    bookingCategory: 'Split-Pay',
     isSplitPay: true,
     splitPlayers: [
       { name: 'Alex Rivera (You)', email: 'alex@example.com', share: 15, status: 'Paid' },
       { name: 'Sam Taylor', email: 'sam@example.com', share: 15, status: 'Pending Link Sent' }
     ],
     createdAt: '2026-09-18'
+  },
+  {
+    id: 'b102',
+    userId: 'u2',
+    userName: 'Jordan Smith',
+    userEmail: 'jordan@example.com',
+    venueId: 'v_cricket',
+    venueName: 'Thunder Box Cricket Complex',
+    courtName: 'Box Cricket Pitch 1',
+    sport: 'Cricket',
+    date: '2026-09-20',
+    timeSlot: '08:00 - 09:00',
+    totalPrice: 40,
+    status: 'Confirmed',
+    bookingCategory: 'Standard',
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-19'
+  },
+  {
+    id: 'b_match_m_football',
+    userId: 'u3',
+    userName: 'Marcus Vance',
+    userEmail: 'marcus@example.com',
+    venueId: 'v_football',
+    venueName: 'Velocity Football Turf',
+    courtName: 'Astro Pitch 1 (Solo Host)',
+    sport: 'Football',
+    date: '2026-09-21',
+    timeSlot: '20:00 - 21:00',
+    totalPrice: 6.00,
+    status: 'Confirmed',
+    bookingCategory: 'Solo',
+    isSoloMatch: true,
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-20'
+  },
+  {
+    id: 'b_match_m_kabaddi',
+    userId: 'u3',
+    userName: 'Marcus Vance',
+    userEmail: 'marcus@example.com',
+    venueId: 'v_kabaddi',
+    venueName: 'Pro Kabaddi Mat Arena',
+    courtName: 'Pro Kabaddi Mat 1 (Solo Host)',
+    sport: 'Kabaddi',
+    date: '2026-09-24',
+    timeSlot: '17:00 - 18:00',
+    totalPrice: 5.00,
+    status: 'Confirmed',
+    bookingCategory: 'Solo',
+    isSoloMatch: true,
+    isSplitPay: false,
+    splitPlayers: [],
+    createdAt: '2026-09-20'
   }
 ];
 

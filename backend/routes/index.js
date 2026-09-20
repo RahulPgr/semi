@@ -87,6 +87,27 @@ router.patch("/users/:id/status", async (req, res) => {
   res.json(safeUser);
 });
 
+router.get("/auth/me", async (req, res) => {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
+
+  if (!token) {
+    return res.status(401).json({ message: "No session token provided." });
+  }
+
+  const user = await User.findOne({ token });
+  if (!user) {
+    return res.status(401).json({ message: "Invalid or expired session token." });
+  }
+
+  if (user.status === "Banned") {
+    return res.status(403).json({ message: "Your account has been suspended." });
+  }
+
+  const { password: _password, token: _token, ...safeUser } = user.toObject();
+  res.json({ user: safeUser });
+});
+
 router.post("/auth/login", async (req, res) => {
   const { email, password } = req.body || {};
 
@@ -100,8 +121,21 @@ router.post("/auth/login", async (req, res) => {
   if (!user)
     return res.status(401).json({ message: "Invalid email or password." });
 
-  const { password: _password, ...safeUser } = user.toObject();
-  res.json({ user: safeUser, message: "Login successful" });
+  if (user.status === "Banned") {
+    return res
+      .status(403)
+      .json({ message: "Account has been suspended. Please contact support." });
+  }
+
+  const token = `qc_session_${Date.now()}_${user.id}`;
+  const updatedUser = await User.findOneAndUpdate(
+    { id: user.id },
+    { $set: { token } },
+    { new: true },
+  );
+
+  const { password: _password, token: _t, ...safeUser } = (updatedUser || user).toObject();
+  res.json({ user: safeUser, token, message: "Login successful" });
 });
 
 router.post("/auth/register", async (req, res) => {
@@ -112,6 +146,7 @@ router.post("/auth/register", async (req, res) => {
     role = "User",
     phone,
     favoriteSports = [],
+    avatar,
   } = req.body || {};
 
   if (!name || !email || !password) {
@@ -127,20 +162,40 @@ router.post("/auth/register", async (req, res) => {
       .json({ message: "User with this email already exists." });
   }
 
+  const userId = `u_${Date.now()}`;
+  const token = `qc_session_${Date.now()}_${userId}`;
+  const chosenAvatar =
+    avatar || defaultAvatars[Math.floor(Math.random() * defaultAvatars.length)];
+
   const newUser = await User.create({
-    id: `u_${Date.now()}`,
+    id: userId,
     name,
     email: email.toLowerCase(),
     password,
     role,
     status: "Active",
-    avatar: defaultAvatars[Math.floor(Math.random() * defaultAvatars.length)],
+    avatar: chosenAvatar,
     phone: phone || "+1 555-0100",
     favoriteSports,
+    token,
   });
 
-  const { password: _password, ...safeUser } = newUser.toObject();
-  res.status(201).json({ user: safeUser, message: "Registration successful" });
+  const { password: _password, token: _t, ...safeUser } = newUser.toObject();
+  res.status(201).json({ user: safeUser, token, message: "Registration successful" });
+});
+
+router.post("/auth/logout", async (req, res) => {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
+
+  if (token) {
+    const user = await User.findOne({ token });
+    if (user) {
+      await User.findOneAndUpdate({ id: user.id }, { $set: { token: null } });
+    }
+  }
+
+  res.json({ message: "Logged out successfully." });
 });
 
 router.post("/venues", async (req, res) => {
@@ -190,6 +245,23 @@ router.post("/venues", async (req, res) => {
   res.status(201).json(venue);
 });
 
+router.put("/venues/:id", async (req, res) => {
+  const venue = await Venue.findOneAndUpdate(
+    { id: req.params.id },
+    { $set: req.body },
+    { new: true }
+  );
+  if (!venue) return res.status(404).json({ message: "Venue not found" });
+  res.json(venue);
+});
+
+router.delete("/venues/:id", async (req, res) => {
+  const result = await Venue.deleteOne({ id: req.params.id });
+  if (result.deletedCount === 0) return res.status(404).json({ message: "Venue not found" });
+  await Court.deleteMany({ venueId: req.params.id });
+  res.json({ message: "Venue and associated courts deleted successfully" });
+});
+
 router.post("/courts", async (req, res) => {
   const { venueId, name, sport, pricePerHour, operatingHours } = req.body || {};
 
@@ -211,6 +283,66 @@ router.post("/courts", async (req, res) => {
   res.status(201).json(court);
 });
 
+router.put("/courts/:id", async (req, res) => {
+  const court = await Court.findOneAndUpdate(
+    { id: req.params.id },
+    { $set: req.body },
+    { new: true }
+  );
+  if (!court) return res.status(404).json({ message: "Court not found" });
+  res.json(court);
+});
+
+router.delete("/courts/:id", async (req, res) => {
+  const result = await Court.deleteOne({ id: req.params.id });
+  if (result.deletedCount === 0) return res.status(404).json({ message: "Court not found" });
+  res.json({ message: "Court deleted successfully" });
+});
+
+router.patch("/courts/:id/slots", async (req, res) => {
+  const court = await Court.findOne({ id: req.params.id });
+  if (!court) return res.status(404).json({ message: "Court not found" });
+
+  const { timeSlot } = req.body || {};
+  const currentBlocked = court.blockedSlots || [];
+  const updated = currentBlocked.includes(timeSlot)
+    ? currentBlocked.filter((s) => s !== timeSlot)
+    : [...currentBlocked, timeSlot];
+
+  court.blockedSlots = updated;
+  await court.save();
+  res.json(court);
+});
+
+router.post("/reports", async (req, res) => {
+  const { reporterName, targetType, targetName, reason } = req.body || {};
+  if (!targetName || !reason) {
+    return res.status(400).json({ message: "Report details are incomplete." });
+  }
+
+  const report = await Report.create({
+    id: `r_${Date.now()}`,
+    reporterName: reporterName || "Anonymous User",
+    targetType: targetType || "Facility",
+    targetName,
+    reason,
+    status: "Pending Review",
+    date: new Date().toISOString().split("T")[0],
+  });
+
+  res.status(201).json(report);
+});
+
+router.patch("/reports/:id/status", async (req, res) => {
+  const report = await Report.findOneAndUpdate(
+    { id: req.params.id },
+    { $set: { status: req.body.status || "Resolved" } },
+    { new: true }
+  );
+  if (!report) return res.status(404).json({ message: "Report not found" });
+  res.json(report);
+});
+
 router.post("/bookings", async (req, res) => {
   const {
     userId,
@@ -229,6 +361,20 @@ router.post("/bookings", async (req, res) => {
 
   if (!userId || !venueId || !courtName || !date || !timeSlot) {
     return res.status(400).json({ message: "Booking details are incomplete." });
+  }
+
+  const existingBookings = await Booking.find({
+    venueId,
+    courtName,
+    date,
+    timeSlot,
+  });
+
+  const isDoubleBooked = existingBookings.some((b) => b.status !== "Cancelled");
+  if (isDoubleBooked) {
+    return res.status(409).json({
+      message: "This time slot is already booked by another user. Please select a different time slot.",
+    });
   }
 
   const booking = await Booking.create({

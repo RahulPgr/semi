@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { User, Mail, Phone, Shield, Trophy, Save } from 'lucide-react';
 
 export const UserProfile = () => {
-  const { currentUser, showToast } = useApp();
+  const { currentUser, updateUserProfile } = useApp();
 
   const [name, setName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.email || '');
@@ -20,7 +20,12 @@ export const UserProfile = () => {
 
   const handleSave = (e) => {
     e.preventDefault();
-    showToast('Profile information updated successfully!');
+    updateUserProfile({
+      name,
+      email,
+      phone,
+      favoriteSports,
+    });
   };
 
   if (!currentUser) return null;

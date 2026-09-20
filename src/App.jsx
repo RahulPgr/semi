@@ -5,6 +5,7 @@ import { Footer } from "./components/Footer";
 import { OTPModal } from "./components/OTPModal";
 import { SplitPayModal } from "./components/SplitPayModal";
 import { CreateMatchModal } from "./components/CreateMatchModal";
+import { ShieldAlert, Lock, ArrowLeft } from "lucide-react";
 
 // Pages
 import { UserHome } from "./pages/user/UserHome";
@@ -21,13 +22,16 @@ import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { UserManagement } from "./pages/admin/UserManagement";
 
 const AppContent = () => {
-  const { currentUser, setIsCreateMatchModalOpen, toastMessage } = useApp();
+  const { currentUser, isAuthLoading, setIsCreateMatchModalOpen, toastMessage, showToast } = useApp();
   const [activeTab, setActiveTab] = useState("home");
   const [selectedVenueId, setSelectedVenueId] = useState(null);
 
   const updateTab = (nextTab, venueId = null, shouldPushHistory = true) => {
     setActiveTab(nextTab);
     setSelectedVenueId(venueId);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     if (typeof window !== "undefined" && shouldPushHistory) {
       window.history.pushState(
@@ -39,59 +43,167 @@ const AppContent = () => {
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [activeTab, selectedVenueId]);
+
+  useEffect(() => {
     const handlePopState = () => {
       const { tab = "home", venueId = null } = window.history.state || {};
       setActiveTab(tab);
       setSelectedVenueId(tab === "venue-detail" ? venueId : null);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     };
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  // Sync tab with role changes
+  // Sync initial tab state when authentication user profile is loaded
   useEffect(() => {
-    if (currentUser?.role === "Facility Owner") {
+    if (!currentUser) return;
+
+    if (currentUser.role === "Facility Owner" && (activeTab === "home" || activeTab === "auth")) {
       setActiveTab("owner-dashboard");
-      setSelectedVenueId(null);
-      if (typeof window !== "undefined") {
-        window.history.pushState(
-          { tab: "owner-dashboard", venueId: null },
-          "",
-          window.location.pathname,
-        );
-      }
-    } else if (currentUser?.role === "Admin") {
+    } else if (currentUser.role === "Admin" && (activeTab === "home" || activeTab === "auth")) {
       setActiveTab("admin-dashboard");
-      setSelectedVenueId(null);
-      if (typeof window !== "undefined") {
-        window.history.pushState(
-          { tab: "admin-dashboard", venueId: null },
-          "",
-          window.location.pathname,
-        );
-      }
-    } else if (currentUser?.role === "User") {
-      setActiveTab("home");
-      setSelectedVenueId(null);
-      if (typeof window !== "undefined") {
-        window.history.pushState(
-          { tab: "home", venueId: null },
-          "",
-          window.location.pathname,
-        );
-      }
     }
-  }, [currentUser?.role]);
+  }, [currentUser?.id]);
 
   const handleSelectVenue = (venueId) => {
     updateTab("venue-detail", venueId);
   };
 
+  // Helper for Route Protection
+  const renderProtectedContent = () => {
+    // Protected Tabs requiring authentication
+    const authRequiredTabs = ["bookings", "profile", "owner-dashboard", "owner-bookings", "admin-dashboard", "user-management"];
+    
+    if (authRequiredTabs.includes(activeTab) && !currentUser) {
+      return (
+        <div className="container" style={{ paddingTop: "3rem", paddingBottom: "4rem", textAlign: "center" }}>
+          <div className="glass-panel" style={{ maxWidth: "460px", margin: "0 auto", padding: "2.5rem" }}>
+            <div style={{
+              width: "56px",
+              height: "56px",
+              borderRadius: "50%",
+              background: "rgba(239, 68, 68, 0.1)",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#ef4444",
+              margin: "0 auto 1rem auto"
+            }}>
+              <Lock size={28} />
+            </div>
+            <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>Authentication Required</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
+              You must be signed in to access your bookings, court management, and user settings.
+            </p>
+            <button 
+              onClick={() => updateTab("auth")}
+              className="btn btn-primary" 
+              style={{ width: "100%", padding: "0.75rem", fontWeight: 700 }}
+            >
+              Sign In or Register
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Role Restrictions: Owner Views
+    if ((activeTab === "owner-dashboard" || activeTab === "owner-bookings") && currentUser?.role !== "Facility Owner" && currentUser?.role !== "Admin") {
+      return (
+        <div className="container" style={{ paddingTop: "3rem", paddingBottom: "4rem", textAlign: "center" }}>
+          <div className="glass-panel" style={{ maxWidth: "500px", margin: "0 auto", padding: "2.5rem" }}>
+            <ShieldAlert size={48} style={{ color: "#f59e0b", marginBottom: "1rem" }} />
+            <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>Access Restricted</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
+              Facility Management portal is restricted to registered Facility Owners and Administrators.
+            </p>
+            <button onClick={() => updateTab("home")} className="btn btn-secondary" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              <ArrowLeft size={16} /> Return to Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Role Restrictions: Admin Views
+    if ((activeTab === "admin-dashboard" || activeTab === "user-management") && currentUser?.role !== "Admin") {
+      return (
+        <div className="container" style={{ paddingTop: "3rem", paddingBottom: "4rem", textAlign: "center" }}>
+          <div className="glass-panel" style={{ maxWidth: "500px", margin: "0 auto", padding: "2.5rem" }}>
+            <ShieldAlert size={48} style={{ color: "#ef4444", marginBottom: "1rem" }} />
+            <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>Administrator Authorization Required</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
+              This section requires System Administrator permissions.
+            </p>
+            <button onClick={() => updateTab("home")} className="btn btn-secondary" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              <ArrowLeft size={16} /> Return to Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Unrestricted / Validated Routes
+    switch (activeTab) {
+      case "home":
+        return <UserHome onSelectVenue={handleSelectVenue} onNavigateTab={(nextTab) => updateTab(nextTab, null)} />;
+      case "venue-detail":
+        return <VenueDetails venueId={selectedVenueId} onBack={() => updateTab("home", null)} onNavigateTab={(nextTab) => updateTab(nextTab, null)} />;
+      case "matchmaking":
+        return (
+          <SoloMatchmaking
+            onOpenCreateModal={() => {
+              if (!currentUser) {
+                showToast("Please sign in to host an open solo match.", "info");
+                updateTab("auth", null);
+                return;
+              }
+              setIsCreateMatchModalOpen(true);
+            }}
+            onNavigateTab={(nextTab) => updateTab(nextTab, null)}
+          />
+        );
+      case "bookings":
+        return <MyBookings />;
+      case "profile":
+        return <UserProfile />;
+      case "auth":
+        return <AuthPage />;
+      case "owner-dashboard":
+        return <OwnerDashboard />;
+      case "owner-bookings":
+        return <OwnerBookings />;
+      case "admin-dashboard":
+        return <AdminDashboard />;
+      case "user-management":
+        return <UserManagement />;
+      default:
+        return <UserHome onSelectVenue={handleSelectVenue} onNavigateTab={(nextTab) => updateTab(nextTab, null)} />;
+    }
+  };
+
+  if (isAuthLoading) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-dark)" }}>
+        <div style={{ textAlign: "center", color: "var(--text-muted)" }}>
+          <div style={{ width: "40px", height: "40px", border: "3px solid rgba(255,255,255,0.1)", borderTopColor: "var(--accent-primary)", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 1rem auto" }} />
+          Loading QuickCourt...
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div
-      style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}
-    >
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       {/* Toast Notification Banner */}
       {toastMessage && (
         <div
@@ -127,42 +239,7 @@ const AppContent = () => {
 
       {/* Main Content Body */}
       <main style={{ flex: 1 }}>
-        {activeTab === "home" && (
-          <UserHome
-            onSelectVenue={handleSelectVenue}
-            onNavigateTab={(nextTab) => updateTab(nextTab, null)}
-          />
-        )}
-
-        {activeTab === "venue-detail" && (
-          <VenueDetails
-            venueId={selectedVenueId}
-            onBack={() => updateTab("home", null)}
-            onNavigateTab={(nextTab) => updateTab(nextTab, null)}
-          />
-        )}
-
-        {activeTab === "matchmaking" && (
-          <SoloMatchmaking
-            onOpenCreateModal={() => setIsCreateMatchModalOpen(true)}
-          />
-        )}
-
-        {activeTab === "bookings" && <MyBookings />}
-
-        {activeTab === "profile" && <UserProfile />}
-
-        {activeTab === "auth" && <AuthPage />}
-
-        {/* Facility Owner Views */}
-        {activeTab === "owner-dashboard" && <OwnerDashboard />}
-
-        {activeTab === "owner-bookings" && <OwnerBookings />}
-
-        {/* Admin Views */}
-        {activeTab === "admin-dashboard" && <AdminDashboard />}
-
-        {activeTab === "user-management" && <UserManagement />}
+        {renderProtectedContent()}
       </main>
 
       {/* Global Modals */}

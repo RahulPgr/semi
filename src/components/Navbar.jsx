@@ -1,66 +1,30 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Zap, Shield, Store, User, Users, Calendar, LogOut } from 'lucide-react';
+import { Zap, Shield, Store, Users, Calendar, LogOut, UserCheck, LogIn } from 'lucide-react';
 
 /**
  * Navbar Component
- * High-contrast top header navigation bar with clear tab styling and role switcher.
+ * Professional top header with sticky glassmorphism, route navigation, and secure session management.
  */
 export const Navbar = ({ activeTab, setActiveTab }) => {
-  const { currentUser, switchRole, logout } = useApp();
+  const { currentUser, logout } = useApp();
 
   return (
     <header style={{
       position: 'sticky',
       top: 0,
       zIndex: 100,
-      background: 'rgba(9, 13, 22, 0.95)',
+      background: 'rgba(9, 13, 22, 0.92)',
       backdropFilter: 'blur(16px)',
       borderBottom: '1px solid var(--border-color)',
     }}>
-      <div style={{
-        background: 'linear-gradient(90deg, #1e1b4b 0%, #0f172a 50%, #064e3b 100%)',
-        padding: '0.4rem 1rem',
-        fontSize: '0.8rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        borderBottom: '1px solid rgba(255,255,255,0.08)'
-      }}>
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
-          <button
-            onClick={() => switchRole('User')}
-            className={`btn btn-sm ${currentUser?.role === 'User' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.2rem 0.65rem', fontSize: '0.75rem' }}
-          >
-            <User size={12} /> User Role
-          </button>
-
-          <button
-            onClick={() => switchRole('Facility Owner')}
-            className={`btn btn-sm ${currentUser?.role === 'Facility Owner' ? 'btn-accent' : 'btn-secondary'}`}
-            style={{ padding: '0.2rem 0.65rem', fontSize: '0.75rem' }}
-          >
-            <Store size={12} /> Owner Role
-          </button>
-
-          <button
-            onClick={() => switchRole('Admin')}
-            className={`btn btn-sm ${currentUser?.role === 'Admin' ? 'badge-purple' : 'btn-secondary'}`}
-            style={{ padding: '0.2rem 0.65rem', fontSize: '0.75rem' }}
-          >
-            <Shield size={12} /> Admin Role
-          </button>
-        </div>
-      </div>
-
       {/* Main Navbar */}
       <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '72px' }}>
         
         {/* Brand Logo */}
         <div 
           onClick={() => setActiveTab('home')} 
-          style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}
         >
           <div style={{
             width: '42px',
@@ -69,34 +33,34 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
             background: 'linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-emerald) 100%)',
             display: 'flex',
             alignItems: 'center',
-            justify: 'center',
+            justifyContent: 'center',
             color: '#ffffff',
-            boxShadow: '0 0 20px rgba(99, 102, 241, 0.4)'
+            boxShadow: '0 0 20px rgba(99, 102, 241, 0.35)'
           }}>
             <Zap size={24} strokeWidth={2.5} />
           </div>
 
           <div>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, lineHeight: 1 }}>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, lineHeight: 1, letterSpacing: '-0.02em' }}>
               Quick<span style={{ color: 'var(--accent-light)' }}>Court</span>
             </h2>
             <span style={{ fontSize: '0.68rem', color: 'var(--text-subtle)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              Sports Booking & Community
+              Sports Venue & Matchmaking
             </span>
           </div>
         </div>
 
-        {/* Dynamic Navigation Links (HIGH CONTRAST ACTIVE VS INACTIVE TABS) */}
-        <nav style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-          {currentUser?.role === 'User' && (
-            <>
-              <button 
-                onClick={() => setActiveTab('home')}
-                className={`nav-tab ${activeTab === 'home' ? 'nav-tab-active' : ''}`}
-              >
-                Explore Venues
-              </button>
+        {/* Dynamic Navigation Links based on session role */}
+        <nav style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <button 
+            onClick={() => setActiveTab('home')}
+            className={`nav-tab ${activeTab === 'home' ? 'nav-tab-active' : ''}`}
+          >
+            Explore Venues
+          </button>
 
+          {(!currentUser || currentUser?.role === 'User') && (
+            <>
               <button 
                 onClick={() => setActiveTab('matchmaking')}
                 className={`nav-tab ${activeTab === 'matchmaking' ? 'nav-tab-active-cyan' : ''}`}
@@ -150,33 +114,47 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
           )}
         </nav>
 
-        {/* User Profile Badge & Logout */}
+        {/* User Profile Badge / Sign In Button */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
           {currentUser ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <div 
                 onClick={() => setActiveTab('profile')}
+                title="View Profile"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.6rem',
-                  padding: '0.35rem 0.75rem',
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid var(--border-color)',
+                  gap: '0.65rem',
+                  padding: '0.4rem 0.85rem',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
                   borderRadius: 'var(--radius-md)',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
                 }}
               >
-                <img 
-                  src={currentUser.avatar} 
-                  alt={currentUser.name}
-                  style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <img 
+                    src={currentUser.avatar} 
+                    alt={currentUser.name}
+                    style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
+                  />
+                  <span style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    right: 0,
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    background: '#10b981',
+                    border: '2px solid #090d16',
+                  }} />
+                </div>
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff' }}>{currentUser.name}</div>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>{currentUser.name}</div>
                   <span className={`badge ${
                     currentUser.role === 'Admin' ? 'badge-purple' : currentUser.role === 'Facility Owner' ? 'badge-cyan' : 'badge-emerald'
-                  }`} style={{ fontSize: '0.62rem', padding: '0.08rem 0.4rem' }}>
+                  }`} style={{ fontSize: '0.62rem', padding: '0.08rem 0.4rem', marginTop: '0.15rem', display: 'inline-block' }}>
                     {currentUser.role}
                   </span>
                 </div>
@@ -185,8 +163,8 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               <button 
                 onClick={logout} 
                 className="btn btn-secondary btn-sm"
-                title="Sign Out"
-                style={{ padding: '0.5rem' }}
+                title="Sign Out of Session"
+                style={{ padding: '0.55rem', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
               >
                 <LogOut size={16} />
               </button>
@@ -195,8 +173,9 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
             <button 
               onClick={() => setActiveTab('auth')} 
               className="btn btn-primary"
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700 }}
             >
-              Sign In / Register
+              <LogIn size={16} /> Sign In / Register
             </button>
           )}
         </div>

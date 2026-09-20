@@ -1,19 +1,27 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Users, Search, Ban, CheckCircle2, History, X, Shield, Calendar } from 'lucide-react';
+import { Users, Search, Ban, CheckCircle2, History, X, Shield, Calendar, Sparkles } from 'lucide-react';
 
 export const UserManagement = () => {
   const { users, bookings, toggleUserBan } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [selectedUserHistory, setSelectedUserHistory] = useState(null);
+
+  // Statistics
+  const totalUsersCount = users.length;
+  const playersCount = users.filter((u) => u.role === 'User' || u.role === 'Player').length;
+  const ownersCount = users.filter((u) => u.role === 'Facility Owner').length;
+  const bannedCount = users.filter((u) => u.status === 'Banned').length;
 
   const filteredUsers = users.filter(u => {
     const matchesSearch = u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           u.email.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'All' || u.role === roleFilter;
-    return matchesSearch && matchesRole;
+    const matchesStatus = statusFilter === 'All' || u.status === statusFilter;
+    return matchesSearch && matchesRole && matchesStatus;
   });
 
   const getUserBookings = (userId, email) => {
@@ -22,39 +30,97 @@ export const UserManagement = () => {
 
   return (
     <div className="container animate-fade" style={{ paddingTop: '2.5rem', paddingBottom: '4rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '2.2rem', margin: 0 }}>User & Facility Owner Directory</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.3rem' }}>
-            Manage platform accounts, enforce ban/unban status, and view customer booking histories
-          </p>
+      {/* Header */}
+      <div style={{ marginBottom: '2rem' }}>
+        <div className="badge badge-purple" style={{ marginBottom: '0.4rem' }}>
+          <Shield size={14} /> Platform Governance
+        </div>
+        <h1 style={{ fontSize: '2.3rem', margin: 0, fontWeight: 800 }}>User & Owner Directory</h1>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', marginTop: '0.3rem' }}>
+          Manage accounts, perform moderation actions, and inspect customer booking activity.
+        </p>
+      </div>
+
+      {/* Metric Cards */}
+      <div className="grid-4" style={{ marginBottom: '2rem' }}>
+        <div className="glass-panel" style={{ padding: '1.2rem 1.4rem', borderLeft: '4px solid var(--accent-primary)' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Registered Accounts
+          </div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>
+            {totalUsersCount}
+          </div>
         </div>
 
-        {/* Search & Filter */}
-        <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', width: '240px' }}>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Search by name or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ paddingLeft: '2.4rem' }}
-            />
-            <Search size={16} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+        <div className="glass-panel" style={{ padding: '1.2rem 1.4rem', borderLeft: '4px solid var(--accent-emerald)' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Active Players
+          </div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>
+            {playersCount}
+          </div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: '1.2rem 1.4rem', borderLeft: '4px solid var(--accent-cyan)' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Facility Owners
+          </div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>
+            {ownersCount}
+          </div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: '1.2rem 1.4rem', borderLeft: '4px solid var(--accent-danger)' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Suspended / Banned
+          </div>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: bannedCount > 0 ? '#fda4af' : '#fff' }}>
+            {bannedCount}
+          </div>
+        </div>
+      </div>
+
+      {/* Control Toolbar */}
+      <div className="glass-panel" style={{ padding: '1.4rem', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {['All', 'User', 'Facility Owner', 'Admin'].map((role) => (
+              <button
+                key={role}
+                type="button"
+                onClick={() => setRoleFilter(role)}
+                className={`btn btn-sm ${roleFilter === role ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ fontSize: '0.82rem', padding: '0.45rem 0.9rem', borderRadius: '20px' }}
+              >
+                {role === 'All' ? 'All Roles' : role}
+              </button>
+            ))}
           </div>
 
-          <select
-            className="form-select"
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            style={{ width: 'auto' }}
-          >
-            <option value="All">All Roles</option>
-            <option value="User">User / Player</option>
-            <option value="Facility Owner">Facility Owner</option>
-            <option value="Admin">Admin</option>
-          </select>
+          <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ position: 'relative', width: '250px' }}>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Search by name or email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ paddingLeft: '2.4rem', fontSize: '0.85rem' }}
+              />
+              <Search size={16} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            </div>
+
+            <select
+              className="form-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{ width: 'auto', fontSize: '0.82rem', padding: '0.45rem 2rem 0.45rem 0.8rem' }}
+            >
+              <option value="All">All Statuses</option>
+              <option value="Active">Active Only</option>
+              <option value="Banned">Banned Only</option>
+            </select>
+          </div>
         </div>
       </div>
 

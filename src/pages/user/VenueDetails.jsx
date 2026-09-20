@@ -1,15 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { handleImageError } from '../../utils/imageUtils';
-import { MapPin, Star, Clock, CheckCircle2, Calendar, CreditCard, Share2, Plus, Trash2, ArrowLeft, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MapPin, Star, Clock, CheckCircle2, Calendar, CreditCard, Share2, Plus, Trash2, ArrowLeft, X, AlertTriangle } from 'lucide-react';
 
 export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
-  const { venues, courts, addBooking, setActiveSplitModalBooking, showToast } = useApp();
+  const { venues, courts, bookings, addBooking, setActiveSplitModalBooking, showToast, currentUser } = useApp();
 
   const venue = venues.find(v => v.id === venueId);
   const venueCourts = courts.filter(c => c.venueId === venueId);
+  const effectiveCourts = venueCourts.length > 0 ? venueCourts : [
+    {
+      id: `c_${venueId}_1`,
+      venueId: venueId,
+      name: `${venue?.sports?.[0] || 'Main'} Court 1`,
+      sport: venue?.sports?.[0] || 'Sports',
+      pricePerHour: venue?.startingPrice || 35,
+      operatingHours: venue?.operatingHours || '06:00 - 23:00',
+      status: 'Available',
+      blockedSlots: []
+    },
+    {
+      id: `c_${venueId}_2`,
+      venueId: venueId,
+      name: `${venue?.sports?.[0] || 'Main'} Court 2 (VIP Bay)`,
+      sport: venue?.sports?.[0] || 'Sports',
+      pricePerHour: (venue?.startingPrice || 35) + 10,
+      operatingHours: venue?.operatingHours || '06:00 - 23:00',
+      status: 'Available',
+      blockedSlots: []
+    }
+  ];
 
-  const [selectedCourtId, setSelectedCourtId] = useState(venueCourts[0]?.id || '');
+  const [selectedCourtId, setSelectedCourtId] = useState(effectiveCourts[0]?.id || '');
   const [selectedDate, setSelectedDate] = useState('2026-09-22');
   const [selectedSlot, setSelectedSlot] = useState('18:00 - 19:00');
 
@@ -21,22 +43,62 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
   const [teammates, setTeammates] = useState(['sam@example.com']);
   const [newEmail, setNewEmail] = useState('');
 
-  if (!venue) {
-    return (
-      <div className="container" style={{ paddingTop: '4rem', textAlign: 'center' }}>
-        <h3>Venue not found</h3>
-        <button onClick={onBack} className="btn btn-secondary" style={{ marginTop: '1rem' }}>Go Back</button>
-      </div>
-    );
-  }
+  // Keep selected court synchronized
+  useEffect(() => {
+    if (effectiveCourts.length > 0) {
+      const isValid = effectiveCourts.some(c => c.id === selectedCourtId);
+      if (!isValid) {
+        setSelectedCourtId(effectiveCourts[0].id);
+      }
+    }
+  }, [venueId, courts]);
 
-  const activeCourt = venueCourts.find(c => c.id === selectedCourtId) || venueCourts[0];
-  const pricePerHour = activeCourt ? activeCourt.pricePerHour : venue.startingPrice;
-  
+  const activeCourt = effectiveCourts.find(c => c.id === selectedCourtId) || effectiveCourts[0];
+  const pricePerHour = activeCourt ? activeCourt.pricePerHour : venue?.startingPrice || 30;
+
   const timeSlots = [
     '06:00 - 07:00', '07:00 - 08:00', '08:00 - 09:00', '17:00 - 18:00',
     '18:00 - 19:00', '19:00 - 20:00', '20:00 - 21:00', '21:00 - 22:00'
   ];
+
+  // Compute already booked slots for this venue, court, and date
+  const bookedSlots = bookings
+    .filter(
+      (b) =>
+        b.venueId === venueId &&
+        b.courtName === (activeCourt?.name || '') &&
+        b.date === selectedDate &&
+        b.status !== 'Cancelled'
+    )
+    .map((b) => b.timeSlot);
+
+  // Auto-select first available slot if current selected slot is booked or blocked
+  useEffect(() => {
+    const isCurrentUnavailable =
+      !selectedSlot ||
+      activeCourt?.blockedSlots?.includes(selectedSlot) ||
+      bookedSlots.includes(selectedSlot);
+
+    if (isCurrentUnavailable) {
+      const firstAvailable = timeSlots.find(
+        (s) => !activeCourt?.blockedSlots?.includes(s) && !bookedSlots.includes(s)
+      );
+      if (firstAvailable) {
+        setSelectedSlot(firstAvailable);
+      }
+    }
+  }, [selectedCourtId, selectedDate, bookings]);
+
+  if (!venue) {
+    return (
+      <div className="container" style={{ paddingTop: '4rem', textAlign: 'center' }}>
+        <h3>Venue not found</h3>
+        <button type="button" onClick={onBack} className="btn btn-secondary" style={{ marginTop: '1rem' }}>
+          <ArrowLeft size={16} /> Go Back to Venues
+        </button>
+      </div>
+    );
+  }
 
   const handleAddTeammate = () => {
     if (!newEmail || !newEmail.includes('@')) {
@@ -51,9 +113,25 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
     setTeammates(prev => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleConfirmBooking = () => {
+  const handleConfirmBooking = async () => {
+    if (!currentUser) {
+      showToast('Please sign in to complete your court booking.', 'error');
+      onNavigateTab('auth');
+      return;
+    }
+
+    if (!selectedSlot) {
+      showToast('Please select an available time slot.', 'error');
+      return;
+    }
+
+    if (bookedSlots.includes(selectedSlot)) {
+      showToast('This time slot has already been acquired by another user. Please choose a different slot.', 'error');
+      return;
+    }
+
     try {
-      const created = addBooking({
+      const created = await addBooking({
         venueId: venue.id,
         venueName: venue.name,
         courtName: activeCourt ? activeCourt.name : 'Court 1',
@@ -71,7 +149,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
 
       onNavigateTab('bookings');
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message || 'Failed to complete booking', 'error');
     }
   };
 
@@ -79,7 +157,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
 
   return (
     <div className="container animate-fade" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-      <button onClick={onBack} className="btn btn-secondary btn-sm" style={{ marginBottom: '1.5rem' }}>
+      <button type="button" onClick={onBack} className="btn btn-secondary btn-sm" style={{ marginBottom: '1.5rem' }}>
         <ArrowLeft size={16} /> Back to Venues
       </button>
 
@@ -92,8 +170,8 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                 <span key={s} className="badge badge-emerald">{s}</span>
               ))}
             </div>
-            <h1 style={{ fontSize: '2.4rem', marginBottom: '0.5rem' }}>{venue.name}</h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            <h1 style={{ fontSize: '2.4rem', marginBottom: '0.5rem', fontWeight: 800 }}>{venue.name}</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: 'var(--text-muted)', fontSize: '0.9rem', flexWrap: 'wrap' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <MapPin size={16} style={{ color: 'var(--accent-primary)' }} /> {venue.address}
               </span>
@@ -151,13 +229,45 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               {venue.description}
             </p>
 
-            <h3 style={{ fontSize: '1.1rem', marginBottom: '0.8rem' }}>Amenities Offered</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.8rem' }}>
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '0.8rem', marginTop: '1.5rem' }}>Amenities Offered</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.8rem', marginBottom: '1.5rem' }}>
               {venue.amenities.map(item => (
                 <div key={item} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', color: '#fff' }}>
                   <CheckCircle2 size={16} style={{ color: 'var(--accent-emerald)' }} /> {item}
                 </div>
               ))}
+            </div>
+
+            {/* Customer Reviews Section */}
+            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1.5rem', marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <h3 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Star size={18} fill="#f59e0b" style={{ color: '#f59e0b' }} /> Customer Reviews ({venue.reviewsCount || 88})
+                </h3>
+                <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#f59e0b' }}>
+                  {venue.rating || 4.8} / 5.0 Overall Rating
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                {[
+                  { name: 'Marcus Vance', rating: 5, date: '2026-09-15', text: 'State-of-the-art court surface, automated equipment, and flawless LED lighting! Best venue experience in the city.' },
+                  { name: 'Jordan Smith', rating: 5, date: '2026-09-10', text: 'Super easy split-pay booking process and friendly staff. Parking was convenient.' }
+                ].map((rev, idx) => (
+                  <div key={idx} style={{ background: 'rgba(10, 15, 26, 0.6)', padding: '0.9rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                      <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#fff' }}>{rev.name}</span>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{rev.date}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.2rem', marginBottom: '0.4rem', color: '#f59e0b' }}>
+                      {[...Array(rev.rating)].map((_, i) => (
+                        <Star key={i} size={13} fill="#f59e0b" />
+                      ))}
+                    </div>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: 0 }}>"{rev.text}"</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -175,7 +285,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               value={selectedCourtId}
               onChange={(e) => setSelectedCourtId(e.target.value)}
             >
-              {venueCourts.map(c => (
+              {effectiveCourts.map(c => (
                 <option key={c.id} value={c.id}>{c.name} (${c.pricePerHour}/hr)</option>
               ))}
             </select>
@@ -191,26 +301,85 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             />
           </div>
 
+          {/* TIME SLOTS MATRIX WITH SLOT COLLISION / DOUBLE BOOKING PREVENTION */}
           <div className="form-group">
-            <label className="form-label">Select Available Time Slot</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
+            <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Select Available Time Slot</span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                🔴 Booked | 🟡 Maint | 🟢 Available
+              </span>
+            </label>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.6rem' }}>
               {timeSlots.map(slot => {
                 const isBlocked = activeCourt?.blockedSlots?.includes(slot);
+                const isBooked = bookedSlots.includes(slot);
                 const isSelected = selectedSlot === slot;
+                const isDisabled = isBlocked || isBooked;
+
+                let background = 'rgba(34, 197, 94, 0.08)';
+                let border = '1px solid rgba(34, 197, 94, 0.35)';
+                let color = '#4ade80';
+                let dotIcon = '🟢';
+                let statusLabel = '';
+
+                if (isSelected) {
+                  background = 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)';
+                  border = '1px solid #818cf8';
+                  color = '#ffffff';
+                  dotIcon = '✓';
+                } else if (isBooked) {
+                  background = 'rgba(239, 68, 68, 0.2)';
+                  border = '1px solid rgba(239, 68, 68, 0.6)';
+                  color = '#f87171';
+                  dotIcon = '🔴';
+                  statusLabel = 'Booked';
+                } else if (isBlocked) {
+                  background = 'rgba(245, 158, 11, 0.2)';
+                  border = '1px solid rgba(245, 158, 11, 0.6)';
+                  color = '#fbbf24';
+                  dotIcon = '🟡';
+                  statusLabel = 'Maint';
+                }
 
                 return (
                   <button
                     key={slot}
-                    disabled={isBlocked}
+                    type="button"
+                    disabled={isDisabled}
                     onClick={() => setSelectedSlot(slot)}
-                    className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
                     style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justify: 'space-between',
                       fontSize: '0.78rem',
-                      opacity: isBlocked ? 0.4 : 1,
-                      textDecoration: isBlocked ? 'line-through' : 'none'
+                      fontWeight: 600,
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: 'var(--radius-md)',
+                      opacity: isDisabled ? 0.85 : 1,
+                      cursor: isDisabled ? 'not-allowed' : 'pointer',
+                      background,
+                      border,
+                      color,
+                      textDecoration: isBlocked ? 'line-through' : 'none',
+                      boxShadow: isSelected ? '0 4px 14px rgba(99, 102, 241, 0.45)' : 'none',
+                      transition: 'all 0.2s ease',
                     }}
+                    title={
+                      isBooked
+                        ? 'This time slot is acquired by another user'
+                        : isBlocked
+                          ? 'Blocked for maintenance'
+                          : isSelected
+                            ? 'Selected slot'
+                            : 'Click to select this available slot'
+                    }
                   >
-                    {slot} {isBlocked && '(Maint)'}
+                    <span>{slot}</span>
+                    <span style={{ fontSize: '0.72rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span>{dotIcon}</span>
+                      {statusLabel && <span>{statusLabel}</span>}
+                    </span>
                   </button>
                 );
               })}
@@ -252,7 +421,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                     className="form-input"
                     style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
                   />
-                  <button onClick={handleAddTeammate} type="button" className="btn btn-accent btn-sm">
+                  <button type="button" onClick={handleAddTeammate} className="btn btn-accent btn-sm">
                     <Plus size={14} />
                   </button>
                 </div>
@@ -261,7 +430,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                   {teammates.map((tm, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(0,0,0,0.3)', padding: '0.3rem 0.6rem', borderRadius: '4px', fontSize: '0.78rem' }}>
                       <span>{tm}</span>
-                      <button onClick={() => handleRemoveTeammate(idx)} style={{ background: 'none', border: 'none', color: 'var(--accent-danger)', cursor: 'pointer' }}>
+                      <button type="button" onClick={() => handleRemoveTeammate(idx)} style={{ background: 'none', border: 'none', color: 'var(--accent-danger)', cursor: 'pointer' }}>
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -281,7 +450,12 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             </span>
           </div>
 
-          <button onClick={handleConfirmBooking} className="btn btn-primary" style={{ width: '100%', padding: '0.85rem' }}>
+          <button
+            type="button"
+            onClick={handleConfirmBooking}
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: 700 }}
+          >
             <CreditCard size={18} /> Confirm & Simulate Payment
           </button>
         </div>
@@ -292,6 +466,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
         <div className="modal-overlay">
           <div style={{ position: 'relative', maxWidth: '800px', width: '90%' }}>
             <button
+              type="button"
               onClick={() => setActivePhotoModalIndex(null)}
               style={{
                 position: 'absolute',

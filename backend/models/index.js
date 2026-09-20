@@ -1,124 +1,210 @@
-const mongoose = require("mongoose");
-const { defaultAvatars } = require("../data/seedData");
+const fs = require("fs");
+const path = require("path");
+const { defaultAvatars, seedData } = require("../data/seedData");
 
-const participantSchema = new mongoose.Schema(
-  {
-    userId: String,
-    name: String,
-    paid: { type: Boolean, default: true },
-  },
-  { _id: false },
-);
+const DATA_FILE = path.resolve(__dirname, "..", "data", "db.json");
 
-const splitPlayerSchema = new mongoose.Schema(
-  {
-    name: String,
-    email: String,
-    share: Number,
-    status: String,
-  },
-  { _id: false },
-);
+const clone = (value) => JSON.parse(JSON.stringify(value));
 
-const venueSchema = new mongoose.Schema({
-  id: { type: String, unique: true },
-  name: String,
-  description: String,
-  address: String,
-  shortLocation: String,
-  sports: [String],
-  startingPrice: Number,
-  rating: Number,
-  reviewsCount: Number,
-  status: String,
-  ownerId: String,
-  image: String,
-  amenities: [String],
-  operatingHours: String,
-  photos: [String],
-  adminComments: String,
-});
+const collectionOrder = [
+  "venues",
+  "courts",
+  "matches",
+  "bookings",
+  "reports",
+  "users",
+];
 
-const courtSchema = new mongoose.Schema({
-  id: { type: String, unique: true },
-  venueId: String,
-  name: String,
-  sport: String,
-  pricePerHour: Number,
-  operatingHours: String,
-  status: String,
-  blockedSlots: [String],
-});
+const ensureFileExists = () => {
+  if (!fs.existsSync(DATA_FILE)) {
+    const initial = {};
+    for (const key of collectionOrder) {
+      initial[key] = [];
+    }
+    fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
+  }
 
-const openMatchSchema = new mongoose.Schema(
-  {
-    id: { type: String, unique: true },
-    venueId: String,
-    venueName: String,
-    courtName: String,
-    sport: String,
-    date: String,
-    timeSlot: String,
-    totalCost: Number,
-    perPlayerPrice: Number,
-    totalSlots: Number,
-    filledSlots: Number,
-    hostId: String,
-    hostName: String,
-    hostAvatar: String,
-    skillLevel: String,
-    description: String,
-    participants: [participantSchema],
-    createdAt: { type: Date, default: Date.now },
-  },
-  { timestamps: true },
-);
+  const fileData = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+  for (const key of collectionOrder) {
+    if (!Array.isArray(fileData[key])) {
+      fileData[key] = [];
+    }
+  }
 
-const bookingSchema = new mongoose.Schema({
-  id: { type: String, unique: true },
-  userId: String,
-  userName: String,
-  userEmail: String,
-  venueId: String,
-  venueName: String,
-  courtName: String,
-  sport: String,
-  date: String,
-  timeSlot: String,
-  totalPrice: Number,
-  status: String,
-  isSplitPay: Boolean,
-  splitPlayers: [splitPlayerSchema],
-  createdAt: String,
-});
+  if (Array.isArray(fileData.openMatches) && fileData.matches.length === 0) {
+    fileData.matches = clone(fileData.openMatches);
+  }
+  if (Array.isArray(fileData.globalStats) && !fileData.globalStats.length) {
+    delete fileData.globalStats;
+  }
+  if (
+    Array.isArray(fileData.ownerAnalytics) &&
+    !fileData.ownerAnalytics.length
+  ) {
+    delete fileData.ownerAnalytics;
+  }
 
-const userSchema = new mongoose.Schema({
-  id: { type: String, unique: true },
-  name: String,
-  email: { type: String, unique: true },
-  password: String,
-  role: String,
-  status: String,
-  avatar: String,
-  phone: String,
-  favoriteSports: [String],
-});
+  delete fileData.openMatches;
+  delete fileData.globalStats;
+  delete fileData.ownerAnalytics;
 
-const reportSchema = new mongoose.Schema({
-  id: { type: String, unique: true },
-  type: String,
-  userName: String,
-  venueName: String,
-  status: String,
-  createdAt: String,
-});
+  if (fileData.venues.length === 0 && seedData.venues.length > 0) {
+    fileData.venues = clone(seedData.venues);
+  }
+  if (fileData.courts.length === 0 && seedData.courts.length > 0) {
+    fileData.courts = clone(seedData.courts);
+  }
+  if (fileData.matches.length === 0 && seedData.matches.length > 0) {
+    fileData.matches = clone(seedData.matches);
+  }
+  if (fileData.bookings.length === 0 && seedData.bookings.length > 0) {
+    fileData.bookings = clone(seedData.bookings);
+  }
+  if (fileData.reports.length === 0 && seedData.reports.length > 0) {
+    fileData.reports = clone(seedData.reports);
+  }
+  if (fileData.users.length === 0 && seedData.users.length > 0) {
+    fileData.users = clone(seedData.users);
+  }
 
-const Venue = mongoose.model("Venue", venueSchema);
-const Court = mongoose.model("Court", courtSchema);
-const OpenMatch = mongoose.model("OpenMatch", openMatchSchema);
-const Booking = mongoose.model("Booking", bookingSchema);
-const User = mongoose.model("User", userSchema);
-const Report = mongoose.model("Report", reportSchema);
+  fs.writeFileSync(DATA_FILE, JSON.stringify(fileData, null, 2));
+  return fileData;
+};
+
+const readStore = () => ensureFileExists();
+
+const writeStore = (nextStore) => {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(nextStore, null, 2));
+};
+
+const matchQuery = (query, record) => {
+  if (!query || Object.keys(query).length === 0) return true;
+
+  return Object.entries(query).every(([key, expectedValue]) => {
+    if (expectedValue === undefined || expectedValue === null) {
+      return record[key] === expectedValue;
+    }
+
+    if (Array.isArray(expectedValue)) {
+      return expectedValue.some((value) => record[key] === value);
+    }
+
+    return record[key] === expectedValue;
+  });
+};
+
+const wrapDocument = (doc) => {
+  if (!doc || typeof doc !== "object") return doc;
+  return {
+    ...clone(doc),
+    toObject: () => clone(doc),
+  };
+};
+
+const normalizeSort = (sortOptions = {}) => {
+  const entries = Object.entries(sortOptions || {});
+  if (entries.length === 0) {
+    return (items) => items;
+  }
+
+  const [field, direction] = entries[0];
+  const multiplier = direction === -1 ? -1 : 1;
+
+  return (items) =>
+    [...items].sort((a, b) => {
+      const left = a[field] ?? "";
+      const right = b[field] ?? "";
+      if (typeof left === "string" || typeof right === "string") {
+        return String(left).localeCompare(String(right)) * multiplier;
+      }
+      return (Number(left) - Number(right)) * multiplier;
+    });
+};
+
+const createCollection = (name) => {
+  const getCollection = () => readStore()[name] || [];
+
+  const findByQuery = (query = {}) =>
+    getCollection()
+      .filter((item) => matchQuery(query, item))
+      .map((item) => wrapDocument(item));
+
+  return {
+    countDocuments: async (query = {}) => {
+      return findByQuery(query).length;
+    },
+    find: (query = {}) => {
+      const items = findByQuery(query);
+      return {
+        sort: (sortOptions = {}) => normalizeSort(sortOptions)(items),
+      };
+    },
+    findOne: async (query = {}) => {
+      const item = findByQuery(query)[0] || null;
+      return item ? wrapDocument(item) : null;
+    },
+    findOneAndUpdate: async (query, update = {}, options = {}) => {
+      const store = readStore();
+      const list = store[name] || [];
+      const index = list.findIndex((entry) => matchQuery(query, entry));
+
+      if (index >= 0) {
+        const current = list[index];
+        const nextValue = { ...current };
+
+        if (update && update.$set) {
+          Object.assign(nextValue, update.$set);
+        } else {
+          Object.assign(nextValue, update);
+        }
+
+        list[index] = nextValue;
+        store[name] = list;
+        writeStore(store);
+        return wrapDocument(nextValue);
+      }
+
+      if (options.upsert) {
+        const inserted = {
+          ...(query || {}),
+          ...(update && update.$set ? update.$set : update),
+        };
+        list.push(inserted);
+        store[name] = list;
+        writeStore(store);
+        return wrapDocument(inserted);
+      }
+
+      return null;
+    },
+    create: async (document) => {
+      const store = readStore();
+      const list = store[name] || [];
+      const nextDoc = clone(document);
+      list.push(nextDoc);
+      store[name] = list;
+      writeStore(store);
+      return wrapDocument(nextDoc);
+    },
+    insertMany: async (documents = []) => {
+      const store = readStore();
+      const list = store[name] || [];
+      for (const item of documents) {
+        list.push(clone(item));
+      }
+      store[name] = list;
+      writeStore(store);
+      return clone(documents).map((doc) => wrapDocument(doc));
+    },
+  };
+};
+
+const Venue = createCollection("venues");
+const Court = createCollection("courts");
+const OpenMatch = createCollection("matches");
+const Booking = createCollection("bookings");
+const User = createCollection("users");
+const Report = createCollection("reports");
 
 module.exports = {
   Venue,

@@ -4,7 +4,7 @@ import { SimpleBarChart, SportsPopularityChart } from '../../components/SimpleCh
 import { Shield, Users, Store, Calendar, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Eye, X } from 'lucide-react';
 
 export const AdminDashboard = () => {
-  const { venues, users, bookings, globalStats, reports, approveFacility, rejectFacility, showToast } = useApp();
+  const { venues, users, bookings, globalStats, reports, approveFacility, rejectFacility, resolveReport, showToast } = useApp();
 
   const [activeAdminTab, setActiveAdminTab] = useState('overview'); // 'overview', 'approvals', 'moderation'
   const [selectedFacilityForReview, setSelectedFacilityForReview] = useState(null);
@@ -24,6 +24,8 @@ export const AdminDashboard = () => {
     setSelectedFacilityForReview(null);
     setReviewComments('');
   };
+
+  const totalActiveCourtsCount = venues.reduce((acc, v) => acc + (v.courts ? v.courts.length : 3), 0);
 
   return (
     <div className="container animate-fade" style={{ paddingTop: '2.5rem', paddingBottom: '4rem' }}>
@@ -83,9 +85,9 @@ export const AdminDashboard = () => {
       </div>
 
       {/* GLOBAL STATS OVERVIEW CARDS */}
-      <div className="grid-4" style={{ marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         <div className="glass-panel" style={{ padding: '1.2rem' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Total Registered Users</div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Total Users</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#fff' }}>{users.length + globalStats.totalUsers}</div>
           <div style={{ fontSize: '0.75rem', color: 'var(--accent-light)', marginTop: '0.2rem' }}>Active sports community</div>
         </div>
@@ -100,6 +102,12 @@ export const AdminDashboard = () => {
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Total Bookings</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-light)' }}>{bookings.length + globalStats.totalBookings}</div>
           <div style={{ fontSize: '0.75rem', color: 'var(--accent-light)', marginTop: '0.2rem' }}>Court reservations</div>
+        </div>
+
+        <div className="glass-panel" style={{ padding: '1.2rem' }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Total Active Courts</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#38bdf8' }}>{totalActiveCourtsCount}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>Operational courts</div>
         </div>
 
         <div className="glass-panel" style={{ padding: '1.2rem' }}>
@@ -131,10 +139,23 @@ export const AdminDashboard = () => {
             />
           </div>
 
-          <div className="grid-2">
+          <div className="grid-3">
+            <SimpleBarChart
+              title="Facility Approval & Onboarding Trend"
+              data={[
+                { label: 'May', count: 4 },
+                { label: 'Jun', count: 7 },
+                { label: 'Jul', count: 12 },
+                { label: 'Aug', count: 18 },
+                { label: 'Sep', count: 24 }
+              ]}
+              xKey="label"
+              yKey="count"
+              color="#f59e0b"
+            />
             <SportsPopularityChart data={globalStats.sportsPopularity} />
             <SimpleBarChart
-              title="Gross Earnings Simulation ($ USD)"
+              title="Platform Earnings Overview ($ USD)"
               data={globalStats.earningsSimulation}
               xKey="month"
               yKey="gross"
@@ -223,9 +244,14 @@ export const AdminDashboard = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {reports.map(rep => (
-              <div key={rep.id} style={{ background: 'rgba(10,15,26,0.6)', padding: '1rem 1.2rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div key={rep.id} style={{ background: 'rgba(10,15,26,0.6)', padding: '1rem 1.2rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#fff' }}>Target: {rep.targetName} ({rep.targetType})</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#fff' }}>Target: {rep.targetName} ({rep.targetType})</div>
+                    <span className={`badge ${rep.status === 'Resolved' ? 'badge-emerald' : 'badge-purple'}`}>
+                      {rep.status || 'Pending Review'}
+                    </span>
+                  </div>
                   <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                     Reported by: {rep.reporterName} • Date: {rep.date}
                   </div>
@@ -234,9 +260,15 @@ export const AdminDashboard = () => {
                   </div>
                 </div>
 
-                <button onClick={() => showToast(`Report ${rep.id} resolved!`)} className="btn btn-secondary btn-sm">
-                  Mark Resolved
-                </button>
+                {rep.status !== 'Resolved' ? (
+                  <button onClick={() => resolveReport(rep.id)} className="btn btn-secondary btn-sm">
+                    Mark Resolved
+                  </button>
+                ) : (
+                  <span style={{ fontSize: '0.8rem', color: 'var(--accent-emerald)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <CheckCircle2 size={14} /> Resolved
+                  </span>
+                )}
               </div>
             ))}
           </div>
