@@ -89,6 +89,80 @@ const AppContent = () => {
     };
   }, []);
 
+  // Mobile tab swipe: swipe left = next tab, swipe right = previous tab.
+  // Only a strong horizontal gesture counts, and it is ignored inside the
+  // hero carousel, modals, form fields, tables and horizontally
+  // scrollable areas so normal scrolling/interaction is never hijacked.
+  useEffect(() => {
+    const tabOrder =
+      currentUser?.role === "Admin"
+        ? ["admin-dashboard", "user-management"]
+        : currentUser?.role === "Facility Owner"
+          ? [
+              "home",
+              "matchmaking",
+              "bookings",
+              "owner-dashboard",
+              "owner-bookings",
+            ]
+          : ["home", "matchmaking", "bookings"];
+    let start = null;
+
+    const isBlockedTarget = (target) => {
+      if (!target || target.nodeType !== 1) return true;
+      if (
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], .modal-overlay, .hero-shell, [data-no-tab-swipe="true"], table',
+        )
+      ) {
+        return true;
+      }
+      let node = target;
+      while (node && node !== document.body) {
+        if (node.scrollWidth > node.clientWidth + 4) {
+          const overflowX = window.getComputedStyle(node).overflowX;
+          if (overflowX === "auto" || overflowX === "scroll") return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    };
+
+    const onTouchStart = (event) => {
+      start = null;
+      if (window.innerWidth > 720 || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      // Leave screen edges to the browser's own back/forward gestures.
+      if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
+      if (isBlockedTarget(event.target)) return;
+      start = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    };
+
+    const onTouchEnd = (event) => {
+      if (!start || event.changedTouches.length !== 1) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      const elapsed = Date.now() - start.time;
+      start = null;
+      if (elapsed > 600) return;
+      if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      const index = tabOrder.indexOf(activeTab);
+      if (index === -1) return;
+      const nextIndex = dx < 0 ? index + 1 : index - 1;
+      if (nextIndex < 0 || nextIndex >= tabOrder.length) return;
+      updateTab(tabOrder[nextIndex], null);
+    };
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchend", onTouchEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, currentUser?.role]);
+
   useEffect(() => {
     const handlePopState = () => {
       const { tab = "home", venueId = null } = window.history.state || {};

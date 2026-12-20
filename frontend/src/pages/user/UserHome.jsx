@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
 import { venueImages } from "../../utils/imageUtils";
@@ -11,8 +11,6 @@ import {
   Zap,
   Users,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Flame,
   Sparkles,
   Trophy,
@@ -33,6 +31,16 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
   // Hero Carousel Slide Index state
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const [slideDirection, setSlideDirection] = useState("next");
+  const [showSwipeHint, setShowSwipeHint] = useState(() => {
+    try {
+      return window.localStorage.getItem("qc-swipe-hint") !== "done";
+    } catch {
+      return true;
+    }
+  });
+  const heroSwipeRef = useRef(null);
+  const suppressHeroClickRef = useRef(0);
 
   const heroSlides = [
     {
@@ -125,19 +133,64 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
   useEffect(() => {
     if (isHeroPaused) return undefined;
     const timer = setInterval(() => {
+      setSlideDirection("next");
       setCurrentSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, 6000);
     return () => clearInterval(timer);
   }, [heroSlides.length, isHeroPaused]);
 
-  const handleNextSlide = () => {
-    setCurrentSlideIndex((prev) => (prev + 1) % heroSlides.length);
+  const goToSlide = (index, direction = "next") => {
+    setSlideDirection(direction);
+    setCurrentSlideIndex(
+      ((index % heroSlides.length) + heroSlides.length) % heroSlides.length,
+    );
   };
 
-  const handlePrevSlide = () => {
-    setCurrentSlideIndex(
-      (prev) => (prev - 1 + heroSlides.length) % heroSlides.length,
-    );
+  const handleNextSlide = () => goToSlide(currentSlideIndex + 1, "next");
+  const handlePrevSlide = () => goToSlide(currentSlideIndex - 1, "prev");
+
+  const dismissSwipeHint = () => {
+    setShowSwipeHint(false);
+    try {
+      window.localStorage.setItem("qc-swipe-hint", "done");
+    } catch {
+      /* private mode: hint simply reappears next visit */
+    }
+  };
+
+  // Swipe / drag on the hero: left = next slide, right = previous slide.
+  // touch-action: pan-y (CSS) keeps vertical page scroll native; we only
+  // act on a clear horizontal gesture, and suppress the click that follows
+  // a drag so CTA buttons never fire accidentally.
+  const handleHeroPointerDown = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    heroSwipeRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      time: Date.now(),
+    };
+  };
+
+  const handleHeroPointerUp = (event) => {
+    const start = heroSwipeRef.current;
+    heroSwipeRef.current = null;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Date.now() - start.time > 800) return;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    suppressHeroClickRef.current = Date.now() + 400;
+    dismissSwipeHint();
+    if (dx < 0) handleNextSlide();
+    else handlePrevSlide();
+  };
+
+  const handleHeroClickCapture = (event) => {
+    if (Date.now() < suppressHeroClickRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
 
   // Filter approved venues only
@@ -202,6 +255,13 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
         <div className="container">
           <div
             className="hero-shell spotlight"
+            data-no-tab-swipe="true"
+            onPointerDown={handleHeroPointerDown}
+            onPointerUp={handleHeroPointerUp}
+            onPointerCancel={() => {
+              heroSwipeRef.current = null;
+            }}
+            onClickCapture={handleHeroClickCapture}
             onMouseMove={handleSpotlight}
             onMouseEnter={() => setIsHeroPaused(true)}
             onMouseLeave={() => setIsHeroPaused(false)}
@@ -268,7 +328,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 <button
                   type="button"
                   key={idx}
-                  onClick={() => setCurrentSlideIndex(idx)}
+                  onClick={() =>
+                    goToSlide(idx, idx >= currentSlideIndex ? "next" : "prev")
+                  }
                   style={{
                     background:
                       currentSlideIndex === idx
@@ -303,83 +365,10 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
               ))}
             </div>
 
-            {/* Slider Navigation Arrows */}
-            <button
-              type="button"
-              className="hero-arrow"
-              aria-label="Previous featured venue"
-              onClick={handlePrevSlide}
-              style={{
-                position: "absolute",
-                left: "1.2rem",
-                top: "55%",
-                transform: "translateY(-50%)",
-                background: "rgba(10, 10, 10, 0.85)",
-                border: "1px solid rgba(255, 255, 255, 0.2)",
-                color: "#fff",
-                width: "44px",
-                height: "44px",
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                zIndex: 20,
-                backdropFilter: "blur(8px)",
-                transition: "all 0.2s ease",
-                boxShadow: "0 4px 15px rgba(0,0,0,0.5)",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.transform =
-                  "translateY(-50%) scale(1.1)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.transform = "translateY(-50%) scale(1)")
-              }
-            >
-              <ChevronLeft size={22} />
-            </button>
-
-            <button
-              type="button"
-              className="hero-arrow"
-              aria-label="Next featured venue"
-              onClick={handleNextSlide}
-              style={{
-                position: "absolute",
-                right: "1.2rem",
-                top: "55%",
-                transform: "translateY(-50%)",
-                background: "rgba(10, 10, 10, 0.85)",
-                border: "1px solid rgba(255, 255, 255, 0.2)",
-                color: "#fff",
-                width: "44px",
-                height: "44px",
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                zIndex: 20,
-                backdropFilter: "blur(8px)",
-                transition: "all 0.2s ease",
-                boxShadow: "0 4px 15px rgba(0,0,0,0.5)",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.transform =
-                  "translateY(-50%) scale(1.1)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.transform = "translateY(-50%) scale(1)")
-              }
-            >
-              <ChevronRight size={22} />
-            </button>
-
             {/* Split Content Layout */}
             <div
               key={currentSlideIndex}
-              className="hero-grid hero-slide-content"
+              className={`hero-grid hero-slide-content hero-slide-${slideDirection}`}
               style={{
                 display: "grid",
                 gridTemplateColumns: "1.15fr 0.85fr",
@@ -666,7 +655,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                   type="button"
                   aria-label={`Show ${slide.sport} featured venue`}
                   aria-pressed={currentSlideIndex === idx}
-                  onClick={() => setCurrentSlideIndex(idx)}
+                  onClick={() =>
+                    goToSlide(idx, idx >= currentSlideIndex ? "next" : "prev")
+                  }
                   style={{
                     width: currentSlideIndex === idx ? "34px" : "12px",
                     height: "12px",
@@ -683,6 +674,12 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 />
               ))}
             </div>
+            {showSwipeHint && (
+              <div className="hero-swipe-hint" aria-hidden="true">
+                <span className="hero-swipe-hint-arrow">←</span> Swipe{" "}
+                <span className="hero-swipe-hint-arrow">→</span>
+              </div>
+            )}
             <div
               className={`hero-progress-track ${isHeroPaused ? "hero-progress-paused" : ""}`}
               style={{
