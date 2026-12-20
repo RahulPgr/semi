@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
 const BAR_COLORS = [
-  "#c8f542",
-  "#22d3ee",
-  "#ff6b4a",
-  "#a78bfa",
-  "#fbbf24",
-  "#f472b6",
+  "#ff4d24",
+  "#3aa6a0",
+  "#ff4d24",
+  "#7c6aae",
+  "#e8a33d",
+  "#ff4d24",
 ];
 
 // Bar & Line Chart Component
@@ -14,7 +14,7 @@ export const SimpleBarChart = ({
   data,
   xKey = "label",
   yKey = "count",
-  color = "#c8f542",
+  color = "#ff4d24",
   height = 200,
   title,
 }) => {
@@ -30,7 +30,7 @@ export const SimpleBarChart = ({
       className="chart-card"
       style={{
         background:
-          "linear-gradient(150deg, rgba(42, 26, 84, 0.94), rgba(20, 12, 46, 0.95))",
+          "linear-gradient(150deg, rgba(24, 24, 24, 0.96), rgba(18, 18, 18, 0.95))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -81,7 +81,7 @@ export const SimpleBarChart = ({
                   style={{
                     position: "absolute",
                     top: "-32px",
-                    background: "#0b0618",
+                    background: "#0a0a0a",
                     border: `1px solid ${color}`,
                     color: "#fff",
                     padding: "0.2rem 0.5rem",
@@ -157,7 +157,7 @@ export const SportsPopularityChart = ({ data }) => {
       className="chart-card"
       style={{
         background:
-          "linear-gradient(150deg, rgba(42, 26, 84, 0.94), rgba(20, 12, 46, 0.95))",
+          "linear-gradient(150deg, rgba(24, 24, 24, 0.96), rgba(18, 18, 18, 0.95))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -219,7 +219,7 @@ export const PeakHoursHeatmap = ({ data }) => {
       className="chart-card"
       style={{
         background:
-          "linear-gradient(150deg, rgba(42, 26, 84, 0.94), rgba(20, 12, 46, 0.95))",
+          "linear-gradient(150deg, rgba(24, 24, 24, 0.96), rgba(18, 18, 18, 0.95))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -257,11 +257,11 @@ export const PeakHoursHeatmap = ({ data }) => {
               key={idx}
               style={{
                 background: isHigh
-                  ? "rgba(255, 107, 74, 0.26)"
+                  ? "rgba(255, 77, 36, 0.26)"
                   : isMed
                     ? "rgba(245, 158, 11, 0.2)"
-                    : "rgba(200, 245, 66, 0.16)",
-                border: `1px solid ${isHigh ? "rgba(255, 107, 74, 0.55)" : isMed ? "rgba(251, 191, 36, 0.5)" : "rgba(200, 245, 66, 0.4)"}`,
+                    : "rgba(255, 77, 36, 0.16)",
+                border: `1px solid ${isHigh ? "rgba(255, 77, 36, 0.55)" : isMed ? "rgba(251, 191, 36, 0.5)" : "rgba(255, 77, 36, 0.4)"}`,
                 padding: "0.75rem 0.5rem",
                 borderRadius: "var(--radius-md)",
                 textAlign: "center",
@@ -280,7 +280,7 @@ export const PeakHoursHeatmap = ({ data }) => {
                 style={{
                   fontSize: "1.1rem",
                   fontWeight: 800,
-                  color: isHigh ? "#ffb59d" : isMed ? "#fcd34d" : "#c8f542",
+                  color: isHigh ? "#ffb59d" : isMed ? "#e8a33d" : "#ff4d24",
                 }}
               >
                 {slot.occupancy}

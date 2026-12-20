@@ -410,10 +410,10 @@ export const OwnerBookings = () => {
               booking.courtName?.toLowerCase().includes("solo"),
             );
             const cardAccentColor = isSolo
-              ? "#06b6d4"
+              ? "#2f8f89"
               : booking.isSplitPay
-                ? "#a855f7"
-                : "#a3e635";
+                ? "#7c6aae"
+                : "#9bc53d";
 
             return (
               <div

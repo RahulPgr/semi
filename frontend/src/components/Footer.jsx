@@ -1,20 +1,47 @@
 import React from "react";
-import { Zap, ShieldCheck, CreditCard, Users, Heart } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Zap } from "lucide-react";
 
+/**
+ * Footer — agency style: giant "READY TO PLAY?" CTA over matte black,
+ * then honest platform links and credits.
+ */
 export const Footer = () => {
   return (
-    <footer
-      className="site-footer"
-      style={{
-        background:
-          "linear-gradient(180deg, rgba(20, 12, 46, 0.9), rgba(7, 3, 18, 0.98))",
-        borderTop: "1px solid var(--border-color)",
-        padding: "3rem 0 2rem 0",
-        marginTop: "4rem",
-      }}
-    >
+    <footer className="site-footer">
+      {/* Giant CTA */}
+      <div className="footer-cta">
+        <span className="eyebrow reveal">QuickCourt — Sports, sorted</span>
+        <h2 className="footer-cta-title reveal" style={{ marginTop: "1.4rem" }}>
+          Ready
+          <br />
+          <span className="mega-outline">to play?</span>
+        </h2>
+        <p
+          className="reveal"
+          style={{
+            color: "var(--text-muted)",
+            maxWidth: "520px",
+            margin: "1.4rem auto 2.2rem",
+            fontSize: "1.02rem",
+          }}
+        >
+          Book a court, join an open game, and split the cost with your squad —
+          all in one place.
+        </p>
+        <a href="#venues-section" className="btn btn-primary reveal">
+          Book a court <ArrowRight size={18} />
+        </a>
+      </div>
+
       <div className="container">
-        <div className="grid-4" style={{ marginBottom: "2.5rem" }}>
+        <div
+          className="grid-4 footer-links"
+          style={{
+            borderTop: "1px solid var(--border-color)",
+            paddingTop: "3rem",
+            marginBottom: "2.5rem",
+          }}
+        >
           <div>
             <div
               style={{
@@ -24,161 +51,110 @@ export const Footer = () => {
                 marginBottom: "1rem",
               }}
             >
-              <Zap size={22} style={{ color: "var(--lime)" }} />
-              <h3 style={{ fontSize: "1.2rem" }}>
+              <span
+                style={{
+                  width: "38px",
+                  height: "38px",
+                  borderRadius: "50%",
+                  background: "var(--orange)",
+                  color: "#0a0a0a",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                <Zap size={20} strokeWidth={2.5} />
+              </span>
+              <h3 style={{ fontSize: "1.5rem" }}>
                 Quick<span className="gradient-text">Court</span>
               </h3>
             </div>
-            <p
-              style={{
-                fontSize: "0.88rem",
-                color: "var(--text-muted)",
-                lineHeight: 1.6,
-              }}
-            >
+            <p style={{ lineHeight: 1.65 }}>
               The all-in-one sports platform. Book venues online, join open solo
-              games, split court fees effortlessly with friends, and manage
-              facility operations.
+              games, split court fees with friends, and manage facility
+              operations.
             </p>
           </div>
 
           <div>
-            <h4
-              style={{
-                fontSize: "0.95rem",
-                marginBottom: "1rem",
-                color: "#fff",
-              }}
-            >
-              Platform Features
-            </h4>
+            <h4 className="footer-col-title">Platform</h4>
             <ul
               style={{
                 listStyle: "none",
                 display: "flex",
                 flexDirection: "column",
-                gap: "0.5rem",
-                fontSize: "0.85rem",
-                color: "var(--text-muted)",
+                gap: "0.55rem",
               }}
             >
-              <li>⚡ Online Venue Booking</li>
-              <li>🤝 Solo Player Matchmaking ("Join a Game")</li>
-              <li>💸 Split-pay teammate tracking</li>
-              <li>📊 Owner Analytics & Slot Management</li>
-              <li>🛡️ Admin Facility Approvals</li>
+              <li>Online venue booking</li>
+              <li>Solo player matchmaking</li>
+              <li>Split-pay teammate tracking</li>
+              <li>Owner analytics &amp; slots</li>
+              <li>Admin facility approvals</li>
             </ul>
           </div>
 
           <div>
-            <h4
-              style={{
-                fontSize: "0.95rem",
-                marginBottom: "1rem",
-                color: "#fff",
-              }}
-            >
-              Popular Sports
-            </h4>
+            <h4 className="footer-col-title">Sports</h4>
             <ul
               style={{
                 listStyle: "none",
                 display: "flex",
                 flexDirection: "column",
-                gap: "0.5rem",
-                fontSize: "0.85rem",
-                color: "var(--text-muted)",
+                gap: "0.55rem",
               }}
             >
-              <li>🏸 Badminton Courts</li>
-              <li>⚽ Football & Futsal Turf</li>
-              <li>🎾 Pickleball Courts</li>
-              <li>🤼 Kabaddi Mat Arenas</li>
-              <li>🏏 Indoor Cricket Nets</li>
+              {[
+                "Cricket",
+                "Football",
+                "Pickleball",
+                "Badminton",
+                "Kabaddi",
+              ].map((sport) => (
+                <li key={sport}>
+                  <a href="#venues-section">
+                    {sport} <ArrowUpRight size={13} />
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
-            <h4
+            <h4 className="footer-col-title">For owners</h4>
+            <ul
               style={{
-                fontSize: "0.95rem",
-                marginBottom: "1rem",
-                color: "#fff",
-              }}
-            >
-              Security & Peace of Mind
-            </h4>
-            <div
-              style={{
+                listStyle: "none",
                 display: "flex",
                 flexDirection: "column",
-                gap: "0.8rem",
+                gap: "0.55rem",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  fontSize: "0.85rem",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <ShieldCheck size={18} style={{ color: "var(--lime)" }} />
-                <span>Admin-approved facilities</span>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  fontSize: "0.85rem",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <CreditCard
-                  size={18}
-                  style={{ color: "var(--accent-secondary)" }}
-                />
-                <span>Split-pay tracking for teammates</span>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  fontSize: "0.85rem",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <Users size={18} style={{ color: "var(--accent-purple)" }} />
-                <span>Active Solo Community</span>
-              </div>
-            </div>
+              <li>List your facility</li>
+              <li>Manage courts &amp; slots</li>
+              <li>Track bookings live</li>
+              <li>Venue approval workflow</li>
+            </ul>
           </div>
         </div>
 
         <div
           style={{
             borderTop: "1px solid var(--border-color)",
-            paddingTop: "1.5rem",
+            paddingTop: "1.4rem",
             display: "flex",
-            alignItems: "center",
             justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "0.8rem",
             fontSize: "0.82rem",
             color: "var(--text-subtle)",
-            flexWrap: "wrap",
-            gap: "1rem",
           }}
         >
-          <div>
-            © {new Date().getFullYear()} QuickCourt Inc. All rights reserved.
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
-            Built with{" "}
-            <Heart size={14} style={{ color: "var(--accent-danger)" }} /> for
-            sports enthusiasts everywhere.
-          </div>
+          <span>
+            © {new Date().getFullYear()} QuickCourt. Your game. Your court.
+          </span>
+          <span>
+            Demo platform — split-pay is tracking only, no live payments yet.
+          </span>
         </div>
       </div>
     </footer>

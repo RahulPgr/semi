@@ -85,7 +85,7 @@ export const SplitPayModal = () => {
         {/* Bill Summary Card */}
         <div
           style={{
-            background: "rgba(18, 11, 40, 0.8)",
+            background: "rgba(10, 10, 10, 0.8)",
             border: "1px solid var(--border-color)",
             borderRadius: "var(--radius-md)",
             padding: "1rem",
@@ -132,7 +132,7 @@ export const SplitPayModal = () => {
               Per Person Share
             </div>
             <div
-              style={{ fontSize: "1.3rem", fontWeight: 800, color: "#67e8f9" }}
+              style={{ fontSize: "1.3rem", fontWeight: 800, color: "#6fc7c1" }}
             >
               $
               {(

@@ -1,12 +1,12 @@
 // Colour identity for every sport — used by chips, cards, badges and charts.
 export const SPORT_COLORS = {
-  All: "#f472b6",
-  Cricket: "#fbbf24",
-  Football: "#c8f542",
-  Pickleball: "#ff6b4a",
-  Badminton: "#22d3ee",
-  Kabaddi: "#a78bfa",
-  Tennis: "#a3e635",
+  All: "#f4f1ea",
+  Cricket: "#e8a33d",
+  Football: "#9bc53d",
+  Pickleball: "#ff4d24",
+  Badminton: "#3aa6a0",
+  Kabaddi: "#7c6aae",
+  Tennis: "#9bc53d",
 };
 
 export const sportColor = (sport) => SPORT_COLORS[sport] || SPORT_COLORS.All;

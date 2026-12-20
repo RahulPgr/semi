@@ -100,10 +100,10 @@ export const AuthPage = () => {
           borderRadius: "var(--radius-lg)",
           overflow: "hidden",
           background:
-            "radial-gradient(circle at 92% -8%, rgba(255, 107, 74, 0.28), transparent 55%), radial-gradient(circle at 0% 108%, rgba(200, 245, 66, 0.18), transparent 55%), linear-gradient(155deg, rgba(42, 26, 84, 0.96), rgba(18, 10, 42, 0.97))",
+            "radial-gradient(circle at 92% -8%, rgba(255, 77, 36, 0.28), transparent 55%), radial-gradient(circle at 0% 108%, rgba(255, 77, 36, 0.18), transparent 55%), linear-gradient(155deg, #181818, #0d0d0d)",
           boxShadow:
-            "0 30px 80px rgba(2, 0, 12, 0.6), 0 0 60px -18px rgba(139, 92, 246, 0.8)",
-          border: "1px solid rgba(196, 181, 253, 0.35)",
+            "0 30px 80px rgba(2, 0, 12, 0.6), 0 0 60px -18px rgba(124, 106, 174, 0.8)",
+          border: "1px solid rgba(244, 241, 234, 0.22)",
         }}
       >
         {/* Header Branding */}
@@ -114,14 +114,13 @@ export const AuthPage = () => {
               width: "56px",
               height: "56px",
               borderRadius: "16px",
-              background:
-                "linear-gradient(135deg, var(--lime) 0%, #2dd4bf 48%, var(--violet) 100%)",
+              background: "var(--orange)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#14092e",
+              color: "#0a0a0a",
               margin: "0 auto 1rem auto",
-              boxShadow: "0 12px 32px rgba(163, 230, 53, 0.5)",
+              boxShadow: "0 12px 32px rgba(255, 77, 36, 0.5)",
             }}
           >
             <Zap size={30} strokeWidth={2.5} />
@@ -148,8 +147,8 @@ export const AuthPage = () => {
         {currentUser && (
           <div
             style={{
-              background: "rgba(163, 230, 53, 0.1)",
-              border: "1px solid rgba(163, 230, 53, 0.3)",
+              background: "rgba(255, 77, 36, 0.1)",
+              border: "1px solid rgba(255, 77, 36, 0.3)",
               borderRadius: "var(--radius-md)",
               padding: "1.2rem",
               marginBottom: "1.8rem",
