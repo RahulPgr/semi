@@ -6,7 +6,8 @@ export const Footer = () => {
     <footer
       className="site-footer"
       style={{
-        background: "rgba(10, 14, 22, 0.95)",
+        background:
+          "linear-gradient(180deg, rgba(20, 12, 46, 0.9), rgba(7, 3, 18, 0.98))",
         borderTop: "1px solid var(--border-color)",
         padding: "3rem 0 2rem 0",
         marginTop: "4rem",
@@ -23,8 +24,10 @@ export const Footer = () => {
                 marginBottom: "1rem",
               }}
             >
-              <Zap size={22} style={{ color: "var(--accent-primary)" }} />
-              <h3 style={{ fontSize: "1.2rem" }}>QuickCourt</h3>
+              <Zap size={22} style={{ color: "var(--lime)" }} />
+              <h3 style={{ fontSize: "1.2rem" }}>
+                Quick<span className="gradient-text">Court</span>
+              </h3>
             </div>
             <p
               style={{
@@ -121,10 +124,7 @@ export const Footer = () => {
                   color: "var(--text-muted)",
                 }}
               >
-                <ShieldCheck
-                  size={18}
-                  style={{ color: "var(--accent-primary)" }}
-                />
+                <ShieldCheck size={18} style={{ color: "var(--lime)" }} />
                 <span>Admin-approved facilities</span>
               </div>
               <div

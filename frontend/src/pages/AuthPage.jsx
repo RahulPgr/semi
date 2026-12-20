@@ -92,37 +92,44 @@ export const AuthPage = () => {
       }}
     >
       <div
-        className="glass-panel animate-fade auth-card"
+        className="glass-panel pop-in auth-card spotlight"
         style={{
           width: "100%",
           maxWidth: "480px",
           padding: "2.5rem",
           borderRadius: "var(--radius-lg)",
-          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
+          overflow: "hidden",
+          background:
+            "radial-gradient(circle at 92% -8%, rgba(255, 107, 74, 0.28), transparent 55%), radial-gradient(circle at 0% 108%, rgba(200, 245, 66, 0.18), transparent 55%), linear-gradient(155deg, rgba(42, 26, 84, 0.96), rgba(18, 10, 42, 0.97))",
+          boxShadow:
+            "0 30px 80px rgba(2, 0, 12, 0.6), 0 0 60px -18px rgba(139, 92, 246, 0.8)",
+          border: "1px solid rgba(196, 181, 253, 0.35)",
         }}
       >
         {/* Header Branding */}
         <div style={{ textAlign: "center", marginBottom: "2rem" }}>
           <div
+            className="floaty"
             style={{
               width: "56px",
               height: "56px",
               borderRadius: "16px",
               background:
-                "linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-emerald) 100%)",
+                "linear-gradient(135deg, var(--lime) 0%, #2dd4bf 48%, var(--violet) 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#ffffff",
+              color: "#14092e",
               margin: "0 auto 1rem auto",
-              boxShadow: "0 0 25px rgba(99, 102, 241, 0.4)",
+              boxShadow: "0 12px 32px rgba(163, 230, 53, 0.5)",
             }}
           >
             <Zap size={30} strokeWidth={2.5} />
           </div>
           <h2 style={{ fontSize: "1.8rem", fontWeight: 800, margin: 0 }}>
-            {isSignUp ? "Create QuickCourt Account" : "Sign In to QuickCourt"}
+            {isSignUp ? "Create " : "Sign In to "}
+            <span className="gradient-text">QuickCourt</span>
+            {isSignUp ? " Account" : ""}
           </h2>
           <p
             style={{
@@ -141,8 +148,8 @@ export const AuthPage = () => {
         {currentUser && (
           <div
             style={{
-              background: "rgba(16, 185, 129, 0.1)",
-              border: "1px solid rgba(16, 185, 129, 0.3)",
+              background: "rgba(163, 230, 53, 0.1)",
+              border: "1px solid rgba(163, 230, 53, 0.3)",
               borderRadius: "var(--radius-md)",
               padding: "1.2rem",
               marginBottom: "1.8rem",

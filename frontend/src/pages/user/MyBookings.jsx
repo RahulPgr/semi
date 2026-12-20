@@ -179,7 +179,7 @@ export const MyBookings = () => {
               width: "46px",
               height: "46px",
               borderRadius: "12px",
-              background: "rgba(99, 102, 241, 0.15)",
+              background: "rgba(139, 92, 246, 0.15)",
               color: "var(--accent-primary)",
               display: "flex",
               alignItems: "center",
@@ -220,7 +220,7 @@ export const MyBookings = () => {
               width: "46px",
               height: "46px",
               borderRadius: "12px",
-              background: "rgba(16, 185, 129, 0.15)",
+              background: "rgba(163, 230, 53, 0.15)",
               color: "var(--accent-emerald)",
               display: "flex",
               alignItems: "center",
@@ -546,7 +546,7 @@ export const MyBookings = () => {
               ? "#06b6d4"
               : booking.isSplitPay
                 ? "#a855f7"
-                : "#10b981";
+                : "#a3e635";
 
             return (
               <div

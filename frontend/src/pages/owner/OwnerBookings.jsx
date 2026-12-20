@@ -413,7 +413,7 @@ export const OwnerBookings = () => {
               ? "#06b6d4"
               : booking.isSplitPay
                 ? "#a855f7"
-                : "#10b981";
+                : "#a3e635";
 
             return (
               <div

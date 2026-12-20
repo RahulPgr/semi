@@ -1,11 +1,20 @@
 import React, { useState } from "react";
 
+const BAR_COLORS = [
+  "#c8f542",
+  "#22d3ee",
+  "#ff6b4a",
+  "#a78bfa",
+  "#fbbf24",
+  "#f472b6",
+];
+
 // Bar & Line Chart Component
 export const SimpleBarChart = ({
   data,
   xKey = "label",
   yKey = "count",
-  color = "#10b981",
+  color = "#c8f542",
   height = 200,
   title,
 }) => {
@@ -21,7 +30,7 @@ export const SimpleBarChart = ({
       className="chart-card"
       style={{
         background:
-          "linear-gradient(150deg, rgba(18, 38, 61, 0.94), rgba(9, 24, 41, 0.94))",
+          "linear-gradient(150deg, rgba(42, 26, 84, 0.94), rgba(20, 12, 46, 0.95))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -72,7 +81,7 @@ export const SimpleBarChart = ({
                   style={{
                     position: "absolute",
                     top: "-32px",
-                    background: "#0b0f17",
+                    background: "#0b0618",
                     border: `1px solid ${color}`,
                     color: "#fff",
                     padding: "0.2rem 0.5rem",
@@ -90,15 +99,19 @@ export const SimpleBarChart = ({
 
               {/* Bar */}
               <div
+                className="chart-bar"
                 style={{
+                  "--bar-delay": `${idx * 70}ms`,
                   width: "100%",
                   height: `${pct}%`,
-                  background: isHovered
-                    ? `linear-gradient(180deg, #34d399 0%, ${color} 100%)`
-                    : `linear-gradient(180deg, ${color} 0%, rgba(16, 185, 129, 0.2) 100%)`,
-                  borderRadius: "6px 6px 0 0",
+                  minHeight: val > 0 ? "6px" : 0,
+                  background: `linear-gradient(180deg, ${BAR_COLORS[idx % BAR_COLORS.length]} 0%, ${color} 130%)`,
+                  borderRadius: "8px 8px 3px 3px",
                   transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-                  boxShadow: isHovered ? `0 0 15px ${color}` : "none",
+                  boxShadow: isHovered
+                    ? `0 0 22px ${BAR_COLORS[idx % BAR_COLORS.length]}`
+                    : `0 6px 18px -8px ${BAR_COLORS[idx % BAR_COLORS.length]}`,
+                  transform: isHovered ? "scaleX(1.12)" : undefined,
                 }}
               />
             </div>
@@ -144,7 +157,7 @@ export const SportsPopularityChart = ({ data }) => {
       className="chart-card"
       style={{
         background:
-          "linear-gradient(150deg, rgba(18, 38, 61, 0.94), rgba(9, 24, 41, 0.94))",
+          "linear-gradient(150deg, rgba(42, 26, 84, 0.94), rgba(20, 12, 46, 0.95))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -174,26 +187,19 @@ export const SportsPopularityChart = ({ data }) => {
             <div
               style={{
                 width: "100%",
-                height: "8px",
+                height: "10px",
                 background: "rgba(255,255,255,0.06)",
-                borderRadius: "4px",
+                borderRadius: "999px",
                 overflow: "hidden",
               }}
             >
               <div
+                className="progress-fill"
                 style={{
                   width: `${Math.min(100, Math.max(0, sport.percentage))}%`,
                   height: "100%",
-                  background:
-                    idx === 0
-                      ? "linear-gradient(90deg, #10b981, #34d399)"
-                      : idx === 1
-                        ? "linear-gradient(90deg, #06b6d4, #67e8f9)"
-                        : idx === 2
-                          ? "linear-gradient(90deg, #8b5cf6, #c084fc)"
-                          : "linear-gradient(90deg, #f59e0b, #fcd34d)",
-                  borderRadius: "4px",
-                  transition: "width 0.8s ease",
+                  background: `linear-gradient(90deg, ${BAR_COLORS[idx % BAR_COLORS.length]}, ${BAR_COLORS[(idx + 2) % BAR_COLORS.length]})`,
+                  borderRadius: "999px",
                 }}
               />
             </div>
@@ -213,7 +219,7 @@ export const PeakHoursHeatmap = ({ data }) => {
       className="chart-card"
       style={{
         background:
-          "linear-gradient(150deg, rgba(18, 38, 61, 0.94), rgba(9, 24, 41, 0.94))",
+          "linear-gradient(150deg, rgba(42, 26, 84, 0.94), rgba(20, 12, 46, 0.95))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -251,11 +257,11 @@ export const PeakHoursHeatmap = ({ data }) => {
               key={idx}
               style={{
                 background: isHigh
-                  ? "rgba(239, 68, 68, 0.2)"
+                  ? "rgba(255, 107, 74, 0.26)"
                   : isMed
                     ? "rgba(245, 158, 11, 0.2)"
-                    : "rgba(16, 185, 129, 0.15)",
-                border: `1px solid ${isHigh ? "rgba(239, 68, 68, 0.4)" : isMed ? "rgba(245, 158, 11, 0.4)" : "rgba(16, 185, 129, 0.3)"}`,
+                    : "rgba(200, 245, 66, 0.16)",
+                border: `1px solid ${isHigh ? "rgba(255, 107, 74, 0.55)" : isMed ? "rgba(251, 191, 36, 0.5)" : "rgba(200, 245, 66, 0.4)"}`,
                 padding: "0.75rem 0.5rem",
                 borderRadius: "var(--radius-md)",
                 textAlign: "center",
@@ -274,7 +280,7 @@ export const PeakHoursHeatmap = ({ data }) => {
                 style={{
                   fontSize: "1.1rem",
                   fontWeight: 800,
-                  color: isHigh ? "#fca5a5" : isMed ? "#fcd34d" : "#34d399",
+                  color: isHigh ? "#ffb59d" : isMed ? "#fcd34d" : "#c8f542",
                 }}
               >
                 {slot.occupancy}

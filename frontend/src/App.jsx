@@ -53,6 +53,42 @@ const AppContent = () => {
     }
   }, [activeTab, selectedVenueId]);
 
+  // Scroll-reveal: fade/slide `.reveal` blocks in as they enter the viewport.
+  // A MutationObserver also picks up cards added later (e.g. sport filtering).
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+    );
+    const watch = (root) => {
+      root
+        .querySelectorAll?.(".reveal:not(.revealed)")
+        .forEach((el) => observer.observe(el));
+    };
+    watch(document);
+    const mutations = new MutationObserver((records) => {
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          if (node.classList?.contains("reveal")) observer.observe(node);
+          watch(node);
+        });
+      });
+    });
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
+
   useEffect(() => {
     const handlePopState = () => {
       const { tab = "home", venueId = null } = window.history.state || {};
@@ -355,17 +391,21 @@ const AppContent = () => {
             zIndex: 2000,
             background:
               toastMessage.type === "error"
-                ? "#b91c1c"
+                ? "linear-gradient(120deg, #fb4d6d, #f04e23)"
                 : toastMessage.type === "info"
-                  ? "#0369a1"
-                  : "#047857",
-            color: "#ffffff",
+                  ? "linear-gradient(120deg, #0891b2, #8b5cf6)"
+                  : "linear-gradient(120deg, #c8f542, #2dd4bf)",
+            color:
+              toastMessage.type === "success" || !toastMessage.type
+                ? "#14092e"
+                : "#ffffff",
+            border: "1px solid rgba(255,255,255,0.35)",
             fontWeight: 700,
             fontSize: "0.9rem",
             padding: "0.85rem 1.4rem",
             borderRadius: "var(--radius-md)",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
-            animation: "fadeIn 0.3s ease",
+            boxShadow: "0 18px 44px rgba(2,0,12,0.55)",
+            animation: "popIn 0.35s cubic-bezier(0.16,1,0.3,1) both",
           }}
         >
           {toastMessage.message}
