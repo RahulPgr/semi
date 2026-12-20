@@ -375,7 +375,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                           height: "100%",
                           background: isFullyBooked
                             ? "var(--accent-danger)"
-                            : "linear-gradient(90deg, #10b981, #06b6d4)",
+                            : "linear-gradient(90deg, #a3e635, #06b6d4)",
                           borderRadius: "4px",
                           transition: "width 0.5s ease",
                         }}
@@ -430,7 +430,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                       disabled
                       style={{
                         color: "var(--accent-emerald)",
-                        borderColor: "rgba(16, 185, 129, 0.4)",
+                        borderColor: "rgba(163, 230, 53, 0.4)",
                       }}
                     >
                       <UserCheck size={16} /> Joined & Paid

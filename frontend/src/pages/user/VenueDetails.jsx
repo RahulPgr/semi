@@ -340,7 +340,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                       borderRadius: "var(--radius-md)",
                       cursor: "pointer",
                       transition: "transform 0.2s ease",
-                      background: "#0f172a",
+                      background: "#1b0f38",
                     }}
                   />
                 </button>
@@ -464,7 +464,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                   <div
                     key={idx}
                     style={{
-                      background: "rgba(10, 15, 26, 0.6)",
+                      background: "rgba(18, 11, 40, 0.6)",
                       padding: "0.9rem 1rem",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--border-color)",
@@ -604,7 +604,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
 
                 if (isSelected) {
                   background =
-                    "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)";
+                    "linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%)";
                   border = "1px solid #818cf8";
                   color = "#ffffff";
                   dotIcon = "✓";
@@ -643,7 +643,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                       color,
                       textDecoration: isBlocked ? "line-through" : "none",
                       boxShadow: isSelected
-                        ? "0 4px 14px rgba(99, 102, 241, 0.45)"
+                        ? "0 4px 14px rgba(139, 92, 246, 0.45)"
                         : "none",
                       transition: "all 0.2s ease",
                     }}

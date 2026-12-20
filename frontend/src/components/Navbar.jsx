@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { SafeImage } from "../components/SafeImage";
 import { useApp } from "../context/AppContext";
 import {
@@ -17,15 +17,23 @@ import {
  */
 export const Navbar = ({ activeTab, setActiveTab }) => {
   const { currentUser, logout } = useApp();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <header
-      className="site-header"
+      className={`site-header ${isScrolled ? "site-header-scrolled" : ""}`}
       style={{
         position: "sticky",
         top: 0,
         zIndex: 100,
-        background: "rgba(9, 13, 22, 0.92)",
+        background: "rgba(13, 8, 32, 0.82)",
         backdropFilter: "blur(16px)",
         borderBottom: "1px solid var(--border-color)",
       }}
@@ -59,17 +67,18 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
           }}
         >
           <div
+            className="brand-logo"
             style={{
               width: "42px",
               height: "42px",
-              borderRadius: "12px",
+              borderRadius: "13px",
               background:
-                "linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-emerald) 100%)",
+                "linear-gradient(135deg, var(--lime) 0%, #2dd4bf 48%, var(--violet) 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#ffffff",
-              boxShadow: "0 0 20px rgba(99, 102, 241, 0.35)",
+              color: "#14092e",
+              boxShadow: "0 8px 24px rgba(163, 230, 53, 0.45)",
             }}
           >
             <Zap size={24} strokeWidth={2.5} />
@@ -85,7 +94,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                 letterSpacing: "-0.02em",
               }}
             >
-              Quick<span style={{ color: "var(--accent-light)" }}>Court</span>
+              Quick<span className="gradient-text">Court</span>
             </h2>
             <span
               className="brand-subtitle"
@@ -242,8 +251,8 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                       width: "9px",
                       height: "9px",
                       borderRadius: "50%",
-                      background: "#10b981",
-                      border: "2px solid #090d16",
+                      background: "#c8f542",
+                      border: "2px solid #0b0618",
                     }}
                   />
                 </div>

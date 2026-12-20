@@ -409,7 +409,7 @@ export const UserManagement = () => {
                   <div
                     key={b.id}
                     style={{
-                      background: "rgba(10,15,26,0.6)",
+                      background: "rgba(18,11,40,0.6)",
                       padding: "0.85rem 1rem",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--border-color)",

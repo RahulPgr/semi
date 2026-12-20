@@ -85,7 +85,7 @@ export const SplitPayModal = () => {
         {/* Bill Summary Card */}
         <div
           style={{
-            background: "rgba(10, 15, 26, 0.8)",
+            background: "rgba(18, 11, 40, 0.8)",
             border: "1px solid var(--border-color)",
             borderRadius: "var(--radius-md)",
             padding: "1rem",

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
 import { venueImages } from "../../utils/imageUtils";
+import { CountUp } from "../../components/CountUp";
+import { sportColor, handleSpotlight } from "../../utils/sportTheme";
 import {
   Search,
   Star,
@@ -11,6 +13,10 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Flame,
+  Sparkles,
+  Trophy,
+  CalendarCheck,
 } from "lucide-react";
 
 /**
@@ -18,7 +24,7 @@ import {
  * Landing view featuring Cricket, Football, Pickleball, Badminton, and Kabaddi venues.
  */
 export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
-  const { venues, courts = [] } = useApp();
+  const { venues, courts = [], openMatches = [] } = useApp();
 
   // Search & Sport Category state
   const [searchTerm, setSearchTerm] = useState("");
@@ -37,9 +43,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       btnText: "Book Cricket Pitch",
       sport: "Cricket",
       iconEmoji: "🏏",
-      glowColor: "#38bdf8",
+      glowColor: "#fbbf24",
       gradient:
-        "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(14, 116, 144, 0.4) 50%, rgba(56, 189, 248, 0.15) 100%)",
+        "linear-gradient(135deg, rgba(20, 9, 46, 0.97) 0%, rgba(59, 28, 110, 0.55) 52%, rgba(255, 107, 74, 0.16) 100%)",
       highlights: [
         "Automated bowling machine",
         "Synthetic turf pitch",
@@ -58,9 +64,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       btnText: "Reserve Football Turf",
       sport: "Football",
       iconEmoji: "⚽",
-      glowColor: "#34d399",
+      glowColor: "#c8f542",
       gradient:
-        "linear-gradient(135deg, rgba(9, 13, 22, 0.95) 0%, rgba(4, 120, 87, 0.45) 50%, rgba(52, 211, 153, 0.15) 100%)",
+        "linear-gradient(135deg, rgba(20, 9, 46, 0.97) 0%, rgba(59, 28, 110, 0.55) 52%, rgba(255, 107, 74, 0.16) 100%)",
       highlights: [
         "5-a-side and 7-a-side",
         "Shock-absorbing turf",
@@ -79,9 +85,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       btnText: "Explore Courts",
       sport: "Pickleball",
       iconEmoji: "🏓",
-      glowColor: "#2dd4bf",
+      glowColor: "#ff6b4a",
       gradient:
-        "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(126, 34, 206, 0.4) 50%, rgba(168, 85, 247, 0.15) 100%)",
+        "linear-gradient(135deg, rgba(20, 9, 46, 0.97) 0%, rgba(59, 28, 110, 0.55) 52%, rgba(255, 107, 74, 0.16) 100%)",
       highlights: [
         "Cushioned pro surface",
         "Climate-controlled arena",
@@ -100,9 +106,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       btnText: "Book Kabaddi Mat",
       sport: "Kabaddi",
       iconEmoji: "🤼",
-      glowColor: "#f59e0b",
+      glowColor: "#a78bfa",
       gradient:
-        "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(194, 65, 12, 0.45) 50%, rgba(249, 115, 22, 0.15) 100%)",
+        "linear-gradient(135deg, rgba(20, 9, 46, 0.97) 0%, rgba(59, 28, 110, 0.55) 52%, rgba(255, 107, 74, 0.16) 100%)",
       highlights: [
         "Official regulation mat",
         "Digital scoreboard",
@@ -194,7 +200,8 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       >
         <div className="container">
           <div
-            className="hero-shell"
+            className="hero-shell spotlight"
+            onMouseMove={handleSpotlight}
             onMouseEnter={() => setIsHeroPaused(true)}
             onMouseLeave={() => setIsHeroPaused(false)}
             onFocus={() => setIsHeroPaused(true)}
@@ -212,6 +219,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
           >
             {/* Glowing Ambient Light Orbs */}
             <div
+              className="hero-aurora"
               style={{
                 position: "absolute",
                 top: "-20%",
@@ -227,7 +235,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
             />
 
             <div
+              className="hero-aurora"
               style={{
+                animationDelay: "-5s",
                 position: "absolute",
                 bottom: "-20%",
                 left: "-10%",
@@ -302,7 +312,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 left: "1.2rem",
                 top: "55%",
                 transform: "translateY(-50%)",
-                background: "rgba(9, 13, 22, 0.85)",
+                background: "rgba(13, 8, 32, 0.85)",
                 border: "1px solid rgba(255, 255, 255, 0.2)",
                 color: "#fff",
                 width: "44px",
@@ -338,7 +348,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 right: "1.2rem",
                 top: "55%",
                 transform: "translateY(-50%)",
-                background: "rgba(9, 13, 22, 0.85)",
+                background: "rgba(13, 8, 32, 0.85)",
                 border: "1px solid rgba(255, 255, 255, 0.2)",
                 color: "#fff",
                 width: "44px",
@@ -366,7 +376,8 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
             {/* Split Content Layout */}
             <div
-              className="hero-grid"
+              key={currentSlideIndex}
+              className="hero-grid hero-slide-content"
               style={{
                 display: "grid",
                 gridTemplateColumns: "1.15fr 0.85fr",
@@ -396,16 +407,12 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 </div>
 
                 <h1
-                  className="hero-title"
+                  className="hero-title gradient-text"
                   style={{
                     fontSize: "3rem",
                     lineHeight: 1.12,
                     fontWeight: 800,
                     marginBottom: "1rem",
-                    background:
-                      "linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
                   }}
                 >
                   {activeSlide.title}
@@ -464,7 +471,8 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                     style={{
                       padding: "0.9rem 2.2rem",
                       fontSize: "1rem",
-                      background: `linear-gradient(135deg, ${activeSlide.glowColor} 0%, var(--accent-primary-hover) 100%)`,
+                      color: "#14092e",
+                      background: `linear-gradient(120deg, ${activeSlide.glowColor} 0%, #ffffff 160%)`,
                       boxShadow: `0 8px 25px ${activeSlide.glowColor}50`,
                     }}
                   >
@@ -485,9 +493,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
               {/* Right Column Interactive Showcase Card */}
               <div>
                 <div
-                  className="hero-showcase"
+                  className="hero-showcase floaty"
                   style={{
-                    background: "rgba(7, 17, 31, 0.82)",
+                    background: "rgba(11, 6, 24, 0.82)",
                     backdropFilter: "blur(16px)",
                     border: `1px solid ${activeSlide.glowColor}40`,
                     borderRadius: "var(--radius-lg)",
@@ -497,6 +505,8 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                   }}
                 >
                   <div
+                    key={activeSlide.sport}
+                    className="hero-kenburns"
                     style={{
                       position: "relative",
                       height: "190px",
@@ -521,7 +531,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                         position: "absolute",
                         top: "0.7rem",
                         left: "0.7rem",
-                        background: "rgba(16, 185, 129, 0.9)",
+                        background: "rgba(200, 245, 66, 0.95)",
                         color: "#000",
                         fontWeight: 800,
                         fontSize: "0.7rem",
@@ -540,7 +550,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                         position: "absolute",
                         bottom: "0.7rem",
                         right: "0.7rem",
-                        background: "rgba(15, 23, 42, 0.9)",
+                        background: "rgba(27, 15, 56, 0.9)",
                         color: "#f59e0b",
                         fontWeight: 700,
                         fontSize: "0.75rem",
@@ -591,7 +601,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                         style={{
                           fontSize: "1.3rem",
                           fontWeight: 800,
-                          color: "var(--accent-mint)",
+                          color: activeSlide.glowColor,
                         }}
                       >
                         {activeSlide.startingPrice}{" "}
@@ -659,16 +669,139 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 />
               ))}
             </div>
+            <div
+              className={`hero-progress-track ${isHeroPaused ? "hero-progress-paused" : ""}`}
+              style={{
+                maxWidth: "340px",
+                margin: "1rem auto 0",
+                position: "relative",
+                zIndex: 10,
+              }}
+              aria-hidden="true"
+            >
+              <div
+                key={currentSlideIndex}
+                className="hero-progress-fill"
+                style={{
+                  background: `linear-gradient(90deg, ${activeSlide.glowColor}, var(--coral), var(--violet))`,
+                }}
+              />
+            </div>
           </div>
         </div>
       </section>
 
+      {/* --- SPORTS MARQUEE --- */}
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((copy) => (
+            <React.Fragment key={copy}>
+              {[
+                ["Cricket", "Box arenas & net bays"],
+                ["Football", "5-a-side & 7-a-side turfs"],
+                ["Pickleball", "Cushioned pro courts"],
+                ["Badminton", "Wooden floating floors"],
+                ["Kabaddi", "Official mat arenas"],
+                ["Solo Games", "Join open matches"],
+                ["Split-Pay", "Pay only your share"],
+              ].map(([name, tag]) => (
+                <span
+                  key={`${copy}-${name}`}
+                  className="marquee-item"
+                  style={{ "--chip-color": sportColor(name) }}
+                >
+                  <span className="chip-dot" />
+                  {name}
+                  <span
+                    style={{
+                      color: "var(--text-subtle)",
+                      textTransform: "none",
+                      letterSpacing: 0,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {tag}
+                  </span>
+                </span>
+              ))}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+
+      {/* --- LIVE STATS (real data) --- */}
+      <div className="container" style={{ marginTop: "2.5rem" }}>
+        <div className="grid-4">
+          {[
+            {
+              label: "Approved venues",
+              value: approvedVenues.length,
+              color: "#c8f542",
+              icon: <Trophy size={18} />,
+            },
+            {
+              label: "Courts open today",
+              value: courts.filter((c) => c && c.status === "Available").length,
+              color: "#22d3ee",
+              icon: <CalendarCheck size={18} />,
+            },
+            {
+              label: "Sports to play",
+              value: new Set(
+                approvedVenues.flatMap((v) =>
+                  Array.isArray(v.sports) ? v.sports : [],
+                ),
+              ).size,
+              color: "#ff6b4a",
+              icon: <Flame size={18} />,
+            },
+            {
+              label: "Open solo games",
+              value: openMatches.length,
+              color: "#a78bfa",
+              icon: <Users size={18} />,
+            },
+          ].map((stat, idx) => (
+            <div
+              key={stat.label}
+              className="stat-card reveal"
+              style={{
+                "--stat-color": stat.color,
+                "--reveal-delay": `${idx * 90}ms`,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.45rem",
+                  color: stat.color,
+                  fontSize: "0.8rem",
+                  fontWeight: 800,
+                  letterSpacing: "0.07em",
+                  textTransform: "uppercase",
+                  marginBottom: "0.4rem",
+                }}
+              >
+                {stat.icon} {stat.label}
+              </div>
+              <div className="stat-value">
+                <CountUp value={stat.value} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* --- INTEGRATED SEARCH & CATEGORIES --- */}
-      <div className="container" style={{ marginBottom: "2.5rem" }}>
+      <div
+        className="container reveal"
+        style={{ marginTop: "2.5rem", marginBottom: "2.5rem" }}
+      >
         <div
           className="search-shell"
           style={{
-            background: "rgba(9, 24, 41, 0.94)",
+            background: "rgba(27, 15, 56, 0.94)",
             border: "1px solid var(--border-glow)",
             borderRadius: "var(--radius-xl)",
             padding: "0.75rem 1.2rem",
@@ -678,7 +811,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
             boxShadow: "var(--shadow-glow)",
           }}
         >
-          <Search size={22} style={{ color: "var(--accent-primary)" }} />
+          <Search size={22} style={{ color: "var(--lime)" }} />
           <input
             type="search"
             aria-label="Search venues"
@@ -698,12 +831,16 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       </div>
 
       {/* --- FEATURED SOLO MATCHMAKING BANNER --- */}
-      <div className="container" style={{ marginBottom: "3.5rem" }}>
+      <div className="container reveal" style={{ marginBottom: "3.5rem" }}>
         <div
+          className="spotlight"
+          onMouseMove={handleSpotlight}
           style={{
+            position: "relative",
+            overflow: "hidden",
             background:
-              "linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(99, 102, 241, 0.15) 100%)",
-            border: "1px solid rgba(6, 182, 212, 0.35)",
+              "linear-gradient(120deg, rgba(255, 107, 74, 0.22) 0%, rgba(244, 114, 182, 0.16) 48%, rgba(139, 92, 246, 0.24) 100%)",
+            border: "1px solid rgba(255, 107, 74, 0.45)",
             borderRadius: "var(--radius-xl)",
             padding: "2rem 2.4rem",
             display: "flex",
@@ -715,10 +852,10 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
         >
           <div style={{ maxWidth: "640px" }}>
             <div
-              className="badge badge-cyan"
+              className="badge badge-warning"
               style={{ marginBottom: "0.6rem" }}
             >
-              <Users size={13} /> Solo Player Matchmaking
+              <Sparkles size={13} /> Solo Player Matchmaking
             </div>
             <h3 style={{ fontSize: "1.6rem", marginBottom: "0.4rem" }}>
               Looking for players to complete your match?
@@ -759,7 +896,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
           }}
         >
           <div>
-            <h2 style={{ fontSize: "2rem" }}>Sports Facilities & Arenas</h2>
+            <h2 style={{ fontSize: "2rem" }}>
+              Sports Facilities & <span className="gradient-text">Arenas</span>
+            </h2>
             <span style={{ fontSize: "0.88rem", color: "var(--text-muted)" }}>
               Showing {filteredVenues.length} available approved locations
             </span>
@@ -771,9 +910,12 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
               <button
                 type="button"
                 key={category}
+                aria-pressed={selectedSport === category}
                 onClick={() => setSelectedSport(category)}
-                className={`btn btn-sm ${selectedSport === category ? "btn-primary" : "btn-secondary"}`}
+                className={`sport-chip ${selectedSport === category ? "sport-chip-active" : ""}`}
+                style={{ "--chip-color": sportColor(category) }}
               >
+                <span className="chip-dot" />
                 {category}
               </button>
             ))}
@@ -807,11 +949,14 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
           </div>
         ) : (
           <div className="grid-3">
-            {filteredVenues.map((venue) => (
+            {filteredVenues.map((venue, venueIdx) => (
               <div
                 key={venue.id}
-                className="glass-panel venue-card"
+                className="glass-panel venue-card spotlight reveal"
+                onMouseMove={handleSpotlight}
                 style={{
+                  "--card-accent": sportColor(venue.sports?.[0]),
+                  "--reveal-delay": `${(venueIdx % 3) * 110}ms`,
                   overflow: "hidden",
                   display: "flex",
                   flexDirection: "column",
@@ -823,7 +968,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                     style={{
                       position: "relative",
                       height: "210px",
-                      background: "#0f172a",
+                      background: "#1b0f38",
                     }}
                   >
                     <SafeImage
@@ -874,8 +1019,13 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                       {venue.sports.map((sport) => (
                         <span
                           key={sport}
-                          className="badge badge-emerald"
-                          style={{ fontSize: "0.65rem" }}
+                          className="badge"
+                          style={{
+                            fontSize: "0.65rem",
+                            color: "#14092e",
+                            background: sportColor(sport),
+                            borderColor: "transparent",
+                          }}
                         >
                           {sport}
                         </span>
@@ -901,7 +1051,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                     >
                       <MapPin
                         size={14}
-                        style={{ color: "var(--accent-primary)" }}
+                        style={{ color: sportColor(venue.sports?.[0]) }}
                       />{" "}
                       {venue.shortLocation}
                     </div>
@@ -931,7 +1081,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    background: "rgba(10, 15, 26, 0.4)",
+                    background: "rgba(18, 11, 40, 0.4)",
                   }}
                 >
                   <div>
@@ -947,7 +1097,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                       style={{
                         fontSize: "1.35rem",
                         fontWeight: 800,
-                        color: "var(--accent-mint)",
+                        color: activeSlide.glowColor,
                       }}
                     >
                       ${venue.startingPrice}{" "}

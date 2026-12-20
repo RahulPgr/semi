@@ -289,7 +289,7 @@ export const AdminDashboard = () => {
             Total Active Courts
           </div>
           <div
-            style={{ fontSize: "1.8rem", fontWeight: 800, color: "#38bdf8" }}
+            style={{ fontSize: "1.8rem", fontWeight: 800, color: "#22d3ee" }}
           >
             {totalActiveCourtsCount}
           </div>
@@ -345,7 +345,7 @@ export const AdminDashboard = () => {
               data={bookingTrends}
               xKey="label"
               yKey="count"
-              color="#10b981"
+              color="#a3e635"
             />
             <SimpleBarChart
               title="Users by Role"
@@ -518,7 +518,7 @@ export const AdminDashboard = () => {
               <div
                 key={rep.id}
                 style={{
-                  background: "rgba(10,15,26,0.6)",
+                  background: "rgba(18,11,40,0.6)",
                   padding: "1rem 1.2rem",
                   borderRadius: "var(--radius-md)",
                   border: "1px solid var(--border-color)",
