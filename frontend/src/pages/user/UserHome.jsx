@@ -192,6 +192,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
     <div className="animate-fade">
       {/* --- HERO BANNER CAROUSEL --- */}
       <section
+        className="hero-section"
         style={{
           position: "relative",
           padding: "3.5rem 0 2.5rem 0",
@@ -253,6 +254,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
             {/* Top Interactive Sport Tabs Bar */}
             <div
+              className="hero-tabs"
               style={{
                 display: "flex",
                 gap: "0.5rem",
@@ -466,7 +468,10 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 </div>
 
                 {/* Action Buttons */}
-                <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+                <div
+                  className="hero-cta-row"
+                  style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}
+                >
                   <button
                     type="button"
                     onClick={() => {
@@ -587,6 +592,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                   </p>
 
                   <div
+                    className="hero-showcase-foot"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -644,6 +650,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
             {/* Carousel Pagination Dots */}
             <div
+              className="hero-dots"
               style={{
                 display: "flex",
                 gap: "0.5rem",

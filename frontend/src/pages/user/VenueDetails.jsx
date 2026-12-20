@@ -296,7 +296,10 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
       </div>
 
       {/* Grid Details & Photos + Booking Matrix */}
-      <div className="grid-3" style={{ gridTemplateColumns: "2fr 1fr" }}>
+      <div
+        className="grid-3 venue-layout"
+        style={{ gridTemplateColumns: "2fr 1fr" }}
+      >
         {/* Left Column */}
         <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
           {/* Photo Gallery Grid */}
