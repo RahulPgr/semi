@@ -4,6 +4,7 @@ import { Zap, ShieldCheck, CreditCard, Users, Heart } from "lucide-react";
 export const Footer = () => {
   return (
     <footer
+      className="site-footer"
       style={{
         background: "rgba(10, 14, 22, 0.95)",
         borderTop: "1px solid var(--border-color)",
@@ -32,8 +33,8 @@ export const Footer = () => {
                 lineHeight: 1.6,
               }}
             >
-              The all-in-one sports platform. Book venues instantly, join open
-              solo games, split court fees effortlessly with friends, and manage
+              The all-in-one sports platform. Book venues online, join open solo
+              games, split court fees effortlessly with friends, and manage
               facility operations.
             </p>
           </div>
@@ -58,9 +59,9 @@ export const Footer = () => {
                 color: "var(--text-muted)",
               }}
             >
-              <li>⚡ Instant Venue Booking</li>
+              <li>⚡ Online Venue Booking</li>
               <li>🤝 Solo Player Matchmaking ("Join a Game")</li>
-              <li>💸 Split-Pay Teammate Checkout</li>
+              <li>💸 Split-pay teammate tracking</li>
               <li>📊 Owner Analytics & Slot Management</li>
               <li>🛡️ Admin Facility Approvals</li>
             </ul>
@@ -88,8 +89,8 @@ export const Footer = () => {
             >
               <li>🏸 Badminton Courts</li>
               <li>⚽ Football & Futsal Turf</li>
-              <li>🎾 Tennis & Pickleball</li>
-              <li>🏀 Basketball Hardcourts</li>
+              <li>🎾 Pickleball Courts</li>
+              <li>🤼 Kabaddi Mat Arenas</li>
               <li>🏏 Indoor Cricket Nets</li>
             </ul>
           </div>
@@ -124,7 +125,7 @@ export const Footer = () => {
                   size={18}
                   style={{ color: "var(--accent-primary)" }}
                 />
-                <span>Verified Court Facilities</span>
+                <span>Admin-approved facilities</span>
               </div>
               <div
                 style={{
@@ -139,7 +140,7 @@ export const Footer = () => {
                   size={18}
                   style={{ color: "var(--accent-secondary)" }}
                 />
-                <span>Encrypted Split-Pay Gateway</span>
+                <span>Split-pay tracking for teammates</span>
               </div>
               <div
                 style={{
@@ -163,7 +164,7 @@ export const Footer = () => {
             paddingTop: "1.5rem",
             display: "flex",
             alignItems: "center",
-            justify: "space-between",
+            justifyContent: "space-between",
             fontSize: "0.82rem",
             color: "var(--text-subtle)",
             flexWrap: "wrap",

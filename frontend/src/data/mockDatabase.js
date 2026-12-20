@@ -1,7 +1,11 @@
 // Initial Seed Database for QuickCourt Platform
 // 5 Dedicated Venues for Cricket, Football, Pickleball, Badminton, and Kabaddi
 
-import { defaultVenueSVGs, defaultAvatars } from "../utils/imageUtils";
+import {
+  defaultAvatars,
+  venueGalleries,
+  venueImages,
+} from "../utils/imageUtils";
 
 export const initialVenues = [
   {
@@ -14,12 +18,11 @@ export const initialVenues = [
     sports: ["Cricket"],
     startingPrice: 40,
     rating: 4.8,
-    
+
     reviewsCount: 112,
     status: "Approved",
     ownerId: "u2",
-    image:
-      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80",
+    image: venueImages.Cricket,
     amenities: [
       "Bowling Machine",
       "Bat & Ball Rental",
@@ -28,17 +31,13 @@ export const initialVenues = [
       "Seating Lounge",
     ],
     operatingHours: "06:00 AM - 11:00 PM",
-    photos: [
-      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80",
-      defaultVenueSVGs.Cricket,
-    ],
+    photos: venueGalleries.Cricket,
   },
   {
     id: "v_football",
     name: "Velocity Football Turf",
     description:
-      "High-impact FIFA-certified 3G astro turf designed specifically for 5-a-side and 7-a-side football matches under LED floodlights.",
+      "Premium 3G astro turf designed specifically for 5-a-side and 7-a-side football matches under LED floodlights.",
     address: "88 Green Park Lane, Westside",
     shortLocation: "Westside Park",
     sports: ["Football"],
@@ -47,8 +46,7 @@ export const initialVenues = [
     reviewsCount: 135,
     status: "Approved",
     ownerId: "u2",
-    image:
-      "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80",
+    image: venueImages.Football,
     amenities: [
       "LED Floodlights",
       "Showers",
@@ -57,11 +55,7 @@ export const initialVenues = [
       "Parking",
     ],
     operatingHours: "05:00 AM - 12:00 AM",
-    photos: [
-      "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
-      defaultVenueSVGs.Football,
-    ],
+    photos: venueGalleries.Football,
   },
   {
     id: "v_pickleball",
@@ -76,8 +70,7 @@ export const initialVenues = [
     reviewsCount: 68,
     status: "Approved",
     ownerId: "u2",
-    image:
-      "https://images.unsplash.com/photo-1626245914510-824007c12358?auto=format&fit=crop&w=800&q=80",
+    image: venueImages.Pickleball,
     amenities: [
       "Pickleball Paddles",
       "Pro Shop",
@@ -85,11 +78,7 @@ export const initialVenues = [
       "Juice Bar",
     ],
     operatingHours: "07:00 AM - 11:00 PM",
-    photos: [
-      "https://images.unsplash.com/photo-1626245914510-824007c12358?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80",
-      defaultVenueSVGs.Pickleball,
-    ],
+    photos: venueGalleries.Pickleball,
   },
   {
     id: "v_badminton",
@@ -104,8 +93,7 @@ export const initialVenues = [
     reviewsCount: 154,
     status: "Approved",
     ownerId: "u2",
-    image:
-      "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80",
+    image: venueImages.Badminton,
     amenities: [
       "Air Conditioned",
       "Free WiFi",
@@ -114,11 +102,7 @@ export const initialVenues = [
       "Parking",
     ],
     operatingHours: "06:00 AM - 11:00 PM",
-    photos: [
-      "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1613918108466-292b78a8ef95?auto=format&fit=crop&w=800&q=80",
-      defaultVenueSVGs.Badminton,
-    ],
+    photos: venueGalleries.Badminton,
   },
   {
     id: "v_kabaddi",
@@ -133,8 +117,7 @@ export const initialVenues = [
     reviewsCount: 88,
     status: "Approved",
     ownerId: "u2",
-    image:
-      "https://images.unsplash.com/photo-1517649763962-0c623266010b?auto=format&fit=crop&w=800&q=80",
+    image: venueImages.Kabaddi,
     amenities: [
       "Synthetic Rubber Mat",
       "Digital Scoreboard",
@@ -142,66 +125,101 @@ export const initialVenues = [
       "Changing Rooms",
     ],
     operatingHours: "06:00 AM - 10:00 PM",
-    photos: [
-      "https://images.unsplash.com/photo-1517649763962-0c623266010b?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=800&q=80",
-      defaultVenueSVGs.Kabaddi,
-    ],
+    photos: venueGalleries.Kabaddi,
   },
 ];
 
 export const initialCourts = [
-  {
-    id: "c_cricket_1",
-    venueId: "v_cricket",
-    name: "Box Cricket Pitch 1",
-    sport: "Cricket",
-    pricePerHour: 40,
-    operatingHours: "06:00 - 23:00",
-    status: "Available",
-    blockedSlots: ["17:00 - 18:00"],
-  },
-  {
-    id: "c_football_1",
-    venueId: "v_football",
-    name: "Astro Pitch 1 (5-a-Side)",
-    sport: "Football",
-    pricePerHour: 50,
-    operatingHours: "05:00 - 24:00",
-    status: "Available",
-    blockedSlots: ["21:00 - 22:00"],
-  },
-  {
-    id: "c_pickleball_1",
-    venueId: "v_pickleball",
-    name: "Pickleball Court A",
-    sport: "Pickleball",
-    pricePerHour: 32,
-    operatingHours: "07:00 - 23:00",
-    status: "Available",
-    blockedSlots: ["17:00 - 18:00"],
-  },
-  {
-    id: "c_badminton_1",
-    venueId: "v_badminton",
-    name: "Badminton Court 1",
-    sport: "Badminton",
-    pricePerHour: 30,
-    operatingHours: "06:00 - 23:00",
-    status: "Available",
-    blockedSlots: ["18:00 - 19:00"],
-  },
-  {
-    id: "c_kabaddi_1",
-    venueId: "v_kabaddi",
-    name: "Pro Kabaddi Mat 1",
-    sport: "Kabaddi",
-    pricePerHour: 35,
-    operatingHours: "06:00 - 22:00",
-    status: "Available",
-    blockedSlots: ["07:00 - 08:00"],
-  },
-];
+  [
+    "c_cricket_1",
+    "v_cricket",
+    "Box Cricket Pitch 1 (Main Turf)",
+    "Cricket",
+    40,
+    "06:00 - 23:00",
+  ],
+  [
+    "c_cricket_2",
+    "v_cricket",
+    "Box Cricket Pitch 2 (Pro Net Bay)",
+    "Cricket",
+    45,
+    "06:00 - 23:00",
+  ],
+  [
+    "c_football_1",
+    "v_football",
+    "Astro Pitch 1 (5-a-Side)",
+    "Football",
+    50,
+    "05:00 - 24:00",
+  ],
+  [
+    "c_football_2",
+    "v_football",
+    "Astro Pitch 2 (7-a-Side)",
+    "Football",
+    70,
+    "05:00 - 24:00",
+  ],
+  [
+    "c_pickleball_1",
+    "v_pickleball",
+    "Pickleball Court A (Pro Cushion)",
+    "Pickleball",
+    32,
+    "07:00 - 23:00",
+  ],
+  [
+    "c_pickleball_2",
+    "v_pickleball",
+    "Pickleball Court B (Glass Enclosure)",
+    "Pickleball",
+    38,
+    "07:00 - 23:00",
+  ],
+  [
+    "c_badminton_1",
+    "v_badminton",
+    "Badminton Court 1 (Wooden Floor)",
+    "Badminton",
+    30,
+    "06:00 - 23:00",
+  ],
+  [
+    "c_badminton_2",
+    "v_badminton",
+    "Badminton Court 2 (Synthetic Mat)",
+    "Badminton",
+    32,
+    "06:00 - 23:00",
+  ],
+  [
+    "c_kabaddi_1",
+    "v_kabaddi",
+    "Pro Kabaddi Mat 1 (Main Arena)",
+    "Kabaddi",
+    35,
+    "06:00 - 22:00",
+  ],
+  [
+    "c_kabaddi_2",
+    "v_kabaddi",
+    "Pro Kabaddi Mat 2 (Practice Bay)",
+    "Kabaddi",
+    30,
+    "06:00 - 22:00",
+  ],
+].map(([id, venueId, name, sport, pricePerHour, operatingHours]) => ({
+  id,
+  venueId,
+  name,
+  sport,
+  pricePerHour,
+  operatingHours,
+  status: "Available",
+  blockedSlots: [],
+}));
 
 export const initialOpenMatches = [];
 
@@ -225,7 +243,7 @@ export const initialUsers = [
     role: "Facility Owner",
     status: "Active",
     avatar: defaultAvatars[1],
-    phone: "+1 555-0843",
+    phone: "+1 555-0130",
     companyName: "Apex Sports Group",
   },
   {
@@ -235,17 +253,17 @@ export const initialUsers = [
     role: "User",
     status: "Active",
     avatar: defaultAvatars[2],
-    phone: "+1 555-0321",
+    phone: "+1 555-0121",
     favoriteSports: ["Pickleball", "Kabaddi"],
   },
   {
     id: "u4",
-    name: "Platform Administrator",
+    name: "Admin User",
     email: "admin@quickcourt.com",
     role: "Admin",
     status: "Active",
     avatar: defaultAvatars[3],
-    phone: "+1 555-9999",
+    phone: "+1 555-0101",
   },
 ];
 
@@ -254,58 +272,13 @@ export const initialReports = [];
 export const initialGlobalStats = {
   totalUsers: 4,
   totalOwners: 1,
-  totalBookings: 8,
-  activeCourts: 5,
-  bookingTrends: [
-    { label: "Mon", count: 120 },
-    { label: "Tue", count: 145 },
-    { label: "Wed", count: 190 },
-    { label: "Thu", count: 210 },
-    { label: "Fri", count: 340 },
-    { label: "Sat", count: 480 },
-    { label: "Sun", count: 420 },
-  ],
-  userRegistrationTrends: [
-    { label: "May", count: 180 },
-    { label: "Jun", count: 240 },
-    { label: "Jul", count: 310 },
-    { label: "Aug", count: 420 },
-    { label: "Sep", count: 580 },
-  ],
-  sportsPopularity: [
-    { name: "Cricket", percentage: 32 },
-    { name: "Football", percentage: 28 },
-    { name: "Badminton", percentage: 20 },
-    { name: "Pickleball", percentage: 12 },
-    { name: "Kabaddi", percentage: 8 },
-  ],
-  earningsSimulation: [
-    { month: "May", gross: 12400 },
-    { month: "Jun", gross: 15800 },
-    { month: "Jul", gross: 21000 },
-    { month: "Aug", gross: 28500 },
-    { month: "Sep", gross: 36200 },
-  ],
+  totalBookings: 0,
+  totalMatches: 0,
+  activeUsers: 4,
+  activeCourts: 10,
 };
 
 export const initialOwnerAnalytics = {
-  totalBookings: 248,
-  activeCourts: 5,
-  simulatedEarnings: 8940,
-  dailyTrends: [
-    { day: "Mon", revenue: 640 },
-    { day: "Tue", revenue: 780 },
-    { day: "Wed", revenue: 950 },
-    { day: "Thu", revenue: 1100 },
-    { day: "Fri", revenue: 1850 },
-    { day: "Sat", revenue: 2100 },
-    { day: "Sun", revenue: 1520 },
-  ],
-  peakHours: [
-    { hour: "06-09 AM", occupancy: "45%" },
-    { hour: "09-12 PM", occupancy: "30%" },
-    { hour: "12-04 PM", occupancy: "25%" },
-    { hour: "04-08 PM", occupancy: "92%" },
-    { hour: "08-11 PM", occupancy: "98%" },
-  ],
+  totalBookings: 0,
+  activeCourts: 10,
 };

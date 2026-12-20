@@ -7,7 +7,6 @@ import {
 } from "../../components/SimpleChart";
 import {
   Store,
-  DollarSign,
   Calendar,
   Lock,
   Plus,
@@ -15,7 +14,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertTriangle,
-  ShieldCheck,
   X,
 } from "lucide-react";
 
@@ -25,7 +23,6 @@ export const OwnerDashboard = () => {
     courts,
     bookings,
     currentUser,
-    ownerAnalytics,
     addFacility,
     updateFacility,
     deleteFacility,
@@ -33,15 +30,11 @@ export const OwnerDashboard = () => {
     updateCourt,
     deleteCourt,
     blockCourtSlot,
-    showToast,
   } = useApp();
 
   const ownerVenues = venues.filter(
-    (v) =>
-      v.ownerId === currentUser?.id ||
-      v.ownerId === "u2" ||
-      currentUser?.role === "Admin" ||
-      currentUser?.role === "Facility Owner",
+    (venue) =>
+      currentUser?.role === "Admin" || venue.ownerId === currentUser?.id,
   );
   const [activeVenueId, setActiveVenueId] = useState(ownerVenues[0]?.id || "");
   const [activeTabSection, setActiveTabSection] = useState("analytics"); // 'analytics', 'calendar', 'courts', 'slots'
@@ -49,26 +42,6 @@ export const OwnerDashboard = () => {
   const [calendarDate, setCalendarDate] = useState(
     new Date().toISOString().split("T")[0],
   );
-
-  // Data for Booking Trends Timeframes
-  const weeklyTrendsData = [
-    { day: "Wk 1", revenue: 540 },
-    { day: "Wk 2", revenue: 780 },
-    { day: "Wk 3", revenue: 920 },
-    { day: "Wk 4", revenue: 1250 },
-  ];
-  const monthlyTrendsData = [
-    { day: "Jun", revenue: 2800 },
-    { day: "Jul", revenue: 3600 },
-    { day: "Aug", revenue: 4900 },
-    { day: "Sep", revenue: 6200 },
-  ];
-  const activeTrendData =
-    trendTimeframe === "Weekly"
-      ? weeklyTrendsData
-      : trendTimeframe === "Monthly"
-        ? monthlyTrendsData
-        : ownerAnalytics.dailyTrends;
 
   // Modals
   const [isAddFacilityModalOpen, setIsAddFacilityModalOpen] = useState(false);
@@ -96,6 +69,83 @@ export const OwnerDashboard = () => {
   const activeVenueBookings = activeVenue
     ? bookings.filter((b) => b.venueId === activeVenue.id)
     : [];
+
+  const recordedBookings = activeVenueBookings.filter(
+    (booking) => booking.status !== "Cancelled",
+  );
+  const revenueFor = (predicate) =>
+    recordedBookings
+      .filter(predicate)
+      .reduce((sum, booking) => sum + Number(booking.totalPrice || 0), 0);
+  const dailyTrendsData = Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (6 - offset));
+    const key = date.toISOString().split("T")[0];
+    return {
+      day: date.toLocaleDateString(undefined, { weekday: "short" }),
+      revenue: revenueFor((booking) => booking.date === key),
+    };
+  });
+  const weeklyTrendsData = Array.from({ length: 4 }, (_, offset) => {
+    const end = new Date();
+    end.setDate(end.getDate() - (3 - offset) * 7);
+    const start = new Date(end);
+    start.setDate(start.getDate() - 6);
+    const startKey = start.toISOString().split("T")[0];
+    const endKey = end.toISOString().split("T")[0];
+    return {
+      day: `Week ${offset + 1}`,
+      revenue: revenueFor(
+        (booking) => booking.date >= startKey && booking.date <= endKey,
+      ),
+    };
+  });
+  const monthlyTrendsData = Array.from({ length: 6 }, (_, offset) => {
+    const date = new Date();
+    date.setMonth(date.getMonth() - (5 - offset), 1);
+    const key = date.toISOString().slice(0, 7);
+    return {
+      day: date.toLocaleDateString(undefined, { month: "short" }),
+      revenue: revenueFor((booking) => booking.date?.startsWith(key)),
+    };
+  });
+  const activeTrendData =
+    trendTimeframe === "Weekly"
+      ? weeklyTrendsData
+      : trendTimeframe === "Monthly"
+        ? monthlyTrendsData
+        : dailyTrendsData;
+  const peakHoursData = [
+    ["06-09 AM", 6, 9],
+    ["09-12 PM", 9, 12],
+    ["12-04 PM", 12, 16],
+    ["04-08 PM", 16, 20],
+    ["08-11 PM", 20, 23],
+  ].map(([hour, startHour, endHour]) => {
+    const count = recordedBookings.filter((booking) => {
+      const hourValue = Number(booking.timeSlot?.slice(0, 2));
+      return hourValue >= startHour && hourValue < endHour;
+    }).length;
+    return {
+      hour,
+      occupancy: `${recordedBookings.length ? Math.round((count / recordedBookings.length) * 100) : 0}%`,
+    };
+  });
+  const courtRevenueData = activeCourtsList.map((court) => ({
+    label: court.name.split(" ").slice(0, 2).join(" "),
+    revenue: revenueFor((booking) => booking.courtName === court.name),
+  }));
+  const sportsDemandData = (activeVenue?.sports || []).map((name) => {
+    const count = recordedBookings.filter(
+      (booking) => booking.sport === name,
+    ).length;
+    return {
+      name,
+      percentage: recordedBookings.length
+        ? Math.round((count / recordedBookings.length) * 100)
+        : 0,
+    };
+  });
 
   const handleOpenEditFacility = () => {
     if (!activeVenue) return;
@@ -170,11 +220,11 @@ export const OwnerDashboard = () => {
       sports: facSports,
       startingPrice: parseFloat(facPrice),
       image:
-        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=800&q=82",
       amenities: ["Air Conditioned", "WiFi", "Parking"],
       operatingHours: "06:00 AM - 11:00 PM",
       photos: [
-        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=800&q=82",
       ],
     });
     setIsAddFacilityModalOpen(false);
@@ -197,7 +247,7 @@ export const OwnerDashboard = () => {
   const totalEarnings = activeVenueBookings.reduce(
     (sum, b) =>
       b.status === "Confirmed" || b.status === "Completed"
-        ? sum + b.totalPrice
+        ? sum + Number(b.totalPrice || 0)
         : sum,
     0,
   );
@@ -303,6 +353,7 @@ export const OwnerDashboard = () => {
         >
           {ownerVenues.map((v) => (
             <button
+              type="button"
               key={v.id}
               onClick={() => setActiveVenueId(v.id)}
               className={`btn ${activeVenue?.id === v.id ? "btn-accent" : "btn-secondary"}`}
@@ -356,7 +407,7 @@ export const OwnerDashboard = () => {
               marginTop: "0.2rem",
             }}
           >
-            +12% vs last week
+            Recorded reservations
           </div>
         </div>
 
@@ -407,10 +458,7 @@ export const OwnerDashboard = () => {
               color: "var(--accent-light)",
             }}
           >
-            $
-            {(
-              totalEarnings + ownerAnalytics.simulatedEarnings
-            ).toLocaleString()}
+            ${totalEarnings.toLocaleString()}
           </div>
           <div
             style={{
@@ -419,7 +467,7 @@ export const OwnerDashboard = () => {
               marginTop: "0.2rem",
             }}
           >
-            Payout balance ready
+            Recorded booking revenue
           </div>
         </div>
 
@@ -468,12 +516,14 @@ export const OwnerDashboard = () => {
         }}
       >
         <button
+          type="button"
           onClick={() => setActiveTabSection("analytics")}
           className={`btn btn-sm ${activeTabSection === "analytics" ? "btn-primary" : "btn-secondary"}`}
         >
           Analytics & Charts
         </button>
         <button
+          type="button"
           onClick={() => setActiveTabSection("calendar")}
           className={`btn btn-sm ${activeTabSection === "calendar" ? "btn-primary" : "btn-secondary"}`}
         >
@@ -481,12 +531,14 @@ export const OwnerDashboard = () => {
           Calendar
         </button>
         <button
+          type="button"
           onClick={() => setActiveTabSection("courts")}
           className={`btn btn-sm ${activeTabSection === "courts" ? "btn-primary" : "btn-secondary"}`}
         >
           Manage Courts ({activeCourtsList.length})
         </button>
         <button
+          type="button"
           onClick={() => setActiveTabSection("slots")}
           className={`btn btn-sm ${activeTabSection === "slots" ? "btn-primary" : "btn-secondary"}`}
         >
@@ -538,36 +590,19 @@ export const OwnerDashboard = () => {
                 color="#10b981"
               />
             </div>
-            <PeakHoursHeatmap data={ownerAnalytics.peakHours} />
+            <PeakHoursHeatmap data={peakHoursData} />
           </div>
 
           {/* Earnings Summary Chart */}
           <div className="grid-2">
             <SimpleBarChart
-              title="Earnings Summary by Court ($ USD)"
-              data={activeCourtsList.map((c, i) => ({
-                label: c.name.split(" ")[0] + " " + c.name.split(" ")[1],
-                revenue: Math.round((totalEarnings + 500) * (0.4 + i * 0.2)),
-              }))}
+              title="Recorded Revenue by Court ($)"
+              data={courtRevenueData}
               xKey="label"
               yKey="revenue"
               color="#38bdf8"
             />
-            <SportsPopularityChart
-              data={
-                activeVenue?.sports
-                  ? activeVenue.sports.map((s, i) => ({
-                      name: s,
-                      percentage:
-                        Math.round(100 / activeVenue.sports.length) +
-                        (i === 0 ? 10 : -10),
-                    }))
-                  : [
-                      { name: "Badminton", percentage: 55 },
-                      { name: "Cricket", percentage: 45 },
-                    ]
-              }
-            />
+            <SportsPopularityChart data={sportsDemandData} />
           </div>
         </div>
       )}
@@ -729,6 +764,7 @@ export const OwnerDashboard = () => {
               Courts in {activeVenue?.name}
             </h3>
             <button
+              type="button"
               onClick={() => setIsAddCourtModalOpen(true)}
               className="btn btn-accent btn-sm"
             >
@@ -748,7 +784,7 @@ export const OwnerDashboard = () => {
                   borderRadius: "var(--radius-md)",
                   padding: "1rem 1.2rem",
                   display: "flex",
-                  justify: "space-between",
+                  justifyContent: "space-between",
                   alignItems: "center",
                 }}
               >
@@ -897,6 +933,7 @@ export const OwnerDashboard = () => {
                       const isBlocked = blocked.includes(slot);
                       return (
                         <button
+                          type="button"
                           key={slot}
                           onClick={() => blockCourtSlot(court.id, slot)}
                           className={`btn btn-sm ${isBlocked ? "btn-outline-danger" : "btn-secondary"}`}
@@ -930,6 +967,7 @@ export const OwnerDashboard = () => {
         <div className="modal-overlay">
           <div className="modal-content animate-fade">
             <button
+              type="button"
               onClick={() => setIsAddFacilityModalOpen(false)}
               style={{
                 position: "absolute",
@@ -1039,6 +1077,7 @@ export const OwnerDashboard = () => {
             style={{ maxWidth: "440px" }}
           >
             <button
+              type="button"
               onClick={() => setIsAddCourtModalOpen(false)}
               style={{
                 position: "absolute",
@@ -1107,6 +1146,7 @@ export const OwnerDashboard = () => {
         <div className="modal-overlay">
           <div className="modal-content animate-fade">
             <button
+              type="button"
               onClick={() => setIsEditFacilityModalOpen(false)}
               style={{
                 position: "absolute",
@@ -1216,6 +1256,7 @@ export const OwnerDashboard = () => {
             style={{ maxWidth: "440px" }}
           >
             <button
+              type="button"
               onClick={() => setEditingCourt(null)}
               style={{
                 position: "absolute",

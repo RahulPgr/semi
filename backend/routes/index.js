@@ -1,39 +1,188 @@
+const crypto = require("crypto");
 const express = require("express");
-const { defaultAvatars } = require("../models");
-const { seedData } = require("../data/seedData");
-const { Venue, Court, OpenMatch, Booking, User, Report } = require("../models");
+const { Booking, Court, OpenMatch, Report, User, Venue } = require("../models");
+const { defaultAvatars, seedData, venueImages } = require("../data/seedData");
+const {
+  createSessionToken,
+  hashPassword,
+  hashSessionToken,
+  sanitizeUser,
+  verifyPassword,
+} = require("../utils/security");
 
 const router = express.Router();
 
+const REGISTERABLE_ROLES = ["User", "Facility Owner"];
+const VENUE_STATUSES = ["Pending", "Approved", "Rejected"];
+const USER_STATUSES = ["Active", "Banned"];
+const REPORT_STATUSES = ["Pending Review", "Resolved", "Dismissed"];
+const SPORTS = ["Cricket", "Football", "Pickleball", "Badminton", "Kabaddi"];
+
+const asyncHandler = (handler) => (req, res, next) =>
+  Promise.resolve(handler(req, res, next)).catch(next);
+
+const httpError = (statusCode, message) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+const bodyOf = (req) =>
+  req.body && typeof req.body === "object" && !Array.isArray(req.body)
+    ? req.body
+    : {};
+
+const cleanString = (value, { max = 300, required = false } = {}) => {
+  if (typeof value !== "string") return required ? null : "";
+  const cleaned = value.trim().slice(0, max);
+  return required && !cleaned ? null : cleaned;
+};
+
+const cleanEmail = (value) => {
+  const email = cleanString(value, { max: 254 }).toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+};
+
+const cleanNumber = (value, { min = 0, max = 1000000 } = {}) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= min && number <= max
+    ? number
+    : null;
+};
+
+const cleanStringArray = (value, { maxItems = 20, maxLength = 80 } = {}) => {
+  const values = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(",")
+      : [];
+  return [
+    ...new Set(
+      values
+        .map((item) => cleanString(item, { max: maxLength }))
+        .filter(Boolean),
+    ),
+  ].slice(0, maxItems);
+};
+
+const cleanUrl = (value) => {
+  const url = cleanString(value, { max: 2048 });
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol)
+      ? parsed.toString()
+      : "";
+  } catch {
+    return "";
+  }
+};
+
+const isValidDate = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+};
+
+const makeId = (prefix) => `${prefix}_${crypto.randomUUID()}`;
+
 async function seedDatabase() {
-  const [userCount, venueCount, courtCount, matchCount, bookingCount, reportCount] =
-    await Promise.all([
-      User.countDocuments(),
-      Venue.countDocuments(),
-      Court.countDocuments(),
-      OpenMatch.countDocuments(),
-      Booking.countDocuments(),
-      Report.countDocuments(),
-    ]);
+  const [
+    userCount,
+    venueCount,
+    courtCount,
+    matchCount,
+    bookingCount,
+    reportCount,
+  ] = await Promise.all([
+    User.countDocuments(),
+    Venue.countDocuments(),
+    Court.countDocuments(),
+    OpenMatch.countDocuments(),
+    Booking.countDocuments(),
+    Report.countDocuments(),
+  ]);
 
   if (venueCount === 0) await Venue.insertMany(seedData.venues);
   if (courtCount === 0) await Court.insertMany(seedData.courts);
   if (matchCount === 0) await OpenMatch.insertMany(seedData.matches);
   if (bookingCount === 0) await Booking.insertMany(seedData.bookings);
   if (reportCount === 0) await Report.insertMany(seedData.reports);
-
-  if (userCount === 0) {
-    for (const user of seedData.users) {
-      await User.findOneAndUpdate(
-        { email: user.email.toLowerCase() },
-        { $set: { ...user, email: user.email.toLowerCase() } },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
-      );
-    }
-  }
+  if (userCount === 0) await User.insertMany(seedData.users);
 }
 
-router.get("/health", (req, res) => {
+const getBearerToken = (req) => {
+  const authHeader = req.headers.authorization || "";
+  return (
+    authHeader.replace(/^Bearer\s+/i, "").trim() ||
+    req.headers["x-auth-token"] ||
+    ""
+  );
+};
+
+async function loadCurrentUser(req, { required = false } = {}) {
+  const token = getBearerToken(req);
+  if (!token) {
+    if (required) throw httpError(401, "Authentication required.");
+    return null;
+  }
+  const user = await User.findOne({ tokenHash: hashSessionToken(token) });
+  if (!user) {
+    if (required) throw httpError(401, "Invalid or expired session token.");
+    return null;
+  }
+  if (user.status === "Banned")
+    throw httpError(403, "Your account has been suspended.");
+  req.currentUser = user;
+  req.sessionToken = token;
+  return user;
+}
+
+const requireAuth = asyncHandler(async (req, _res, next) => {
+  await loadCurrentUser(req, { required: true });
+  next();
+});
+
+const optionalAuth = asyncHandler(async (req, _res, next) => {
+  await loadCurrentUser(req);
+  next();
+});
+
+const requireRole = (...roles) =>
+  asyncHandler(async (req, _res, next) => {
+    const user =
+      req.currentUser || (await loadCurrentUser(req, { required: true }));
+    if (!roles.includes(user.role))
+      throw httpError(403, "You do not have permission to do this.");
+    next();
+  });
+
+const canManageVenue = (user, venue) =>
+  user?.role === "Admin" ||
+  (user?.role === "Facility Owner" && venue?.ownerId === user.id);
+
+async function getVenueOr404(id) {
+  const venue = await Venue.findOne({ id });
+  if (!venue) throw httpError(404, "Venue not found");
+  return venue;
+}
+
+async function getCourtOr404(id) {
+  const court = await Court.findOne({ id });
+  if (!court) throw httpError(404, "Court not found");
+  return court;
+}
+
+async function requireVenueManager(req, venue) {
+  const user =
+    req.currentUser || (await loadCurrentUser(req, { required: true }));
+  if (!canManageVenue(user, venue)) {
+    throw httpError(403, "You can only manage your own facility.");
+  }
+  return user;
+}
+
+router.get("/health", (_req, res) => {
   res.json({
     ok: true,
     message: "QuickCourt backend is running",
@@ -41,488 +190,839 @@ router.get("/health", (req, res) => {
   });
 });
 
-router.get("/venues", async (req, res) => {
-  const venues = await Venue.find().sort({ name: 1 });
-  res.json(venues);
-});
+router.get(
+  "/venues",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const venues = await Venue.find().sort({ name: 1 });
+    const visible = venues.filter(
+      (venue) =>
+        venue.status === "Approved" ||
+        req.currentUser?.role === "Admin" ||
+        venue.ownerId === req.currentUser?.id,
+    );
+    res.json(visible);
+  }),
+);
 
-router.get("/venues/:id", async (req, res) => {
-  const venue = await Venue.findOne({ id: req.params.id });
-  if (!venue) return res.status(404).json({ message: "Venue not found" });
-  res.json(venue);
-});
-
-router.get("/courts", async (req, res) => {
-  const courts = await Court.find().sort({ name: 1 });
-  res.json(courts);
-});
-
-router.get("/open-matches", async (req, res) => {
-  const matches = await OpenMatch.find().sort({ createdAt: -1 });
-  res.json(matches);
-});
-
-router.get("/bookings", async (req, res) => {
-  const bookings = await Booking.find().sort({ createdAt: -1 });
-  res.json(bookings);
-});
-
-router.get("/reports", async (req, res) => {
-  const reports = await Report.find().sort({ createdAt: -1 });
-  res.json(reports);
-});
-
-router.get("/users", async (req, res) => {
-  const users = await User.find().sort({ name: 1 });
-  res.json(users.map(({ password, ...user }) => user));
-});
-
-router.patch("/users/:id/status", async (req, res) => {
-  const user = await User.findOneAndUpdate(
-    { id: req.params.id },
-    { $set: { status: req.body.status || "Active" } },
-    { new: true },
-  );
-
-  if (!user) return res.status(404).json({ message: "User not found" });
-
-  const { password, ...safeUser } = user.toObject();
-  res.json(safeUser);
-});
-
-router.get("/auth/me", async (req, res) => {
-  const authHeader = req.headers.authorization || "";
-  const token =
-    authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
-
-  if (!token) {
-    return res.status(401).json({ message: "No session token provided." });
-  }
-
-  const user = await User.findOne({ token });
-  if (!user) {
-    return res
-      .status(401)
-      .json({ message: "Invalid or expired session token." });
-  }
-
-  if (user.status === "Banned") {
-    return res
-      .status(403)
-      .json({ message: "Your account has been suspended." });
-  }
-
-  const { password: _password, token: _token, ...safeUser } = user.toObject();
-  res.json({ user: safeUser });
-});
-
-router.post("/auth/login", async (req, res) => {
-  const { email, password } = req.body || {};
-
-  if (!email || !password) {
-    return res
-      .status(400)
-      .json({ message: "Email and password are required." });
-  }
-
-  const user = await User.findOne({ email: email.toLowerCase(), password });
-  if (!user)
-    return res.status(401).json({ message: "Invalid email or password." });
-
-  if (user.status === "Banned") {
-    return res
-      .status(403)
-      .json({ message: "Account has been suspended. Please contact support." });
-  }
-
-  const token = `qc_session_${Date.now()}_${user.id}`;
-  const updatedUser = await User.findOneAndUpdate(
-    { id: user.id },
-    { $set: { token } },
-    { new: true },
-  );
-
-  const {
-    password: _password,
-    token: _t,
-    ...safeUser
-  } = (updatedUser || user).toObject();
-  res.json({ user: safeUser, token, message: "Login successful" });
-});
-
-router.post("/auth/register", async (req, res) => {
-  const {
-    name,
-    email,
-    password,
-    role = "User",
-    phone,
-    favoriteSports = [],
-    avatar,
-  } = req.body || {};
-
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ message: "Name, email, and password are required." });
-  }
-
-  const existingUser = await User.findOne({ email: email.toLowerCase() });
-  if (existingUser) {
-    return res
-      .status(409)
-      .json({ message: "User with this email already exists." });
-  }
-
-  const userId = `u_${Date.now()}`;
-  const token = `qc_session_${Date.now()}_${userId}`;
-  const chosenAvatar =
-    avatar || defaultAvatars[Math.floor(Math.random() * defaultAvatars.length)];
-
-  const newUser = await User.create({
-    id: userId,
-    name,
-    email: email.toLowerCase(),
-    password,
-    role,
-    status: "Active",
-    avatar: chosenAvatar,
-    phone: phone || "+1 555-0100",
-    favoriteSports,
-    token,
-  });
-
-  const { password: _password, token: _t, ...safeUser } = newUser.toObject();
-  res
-    .status(201)
-    .json({ user: safeUser, token, message: "Registration successful" });
-});
-
-router.post("/auth/logout", async (req, res) => {
-  const authHeader = req.headers.authorization || "";
-  const token =
-    authHeader.replace(/^Bearer\s+/i, "") || req.headers["x-auth-token"];
-
-  if (token) {
-    const user = await User.findOne({ token });
-    if (user) {
-      await User.findOneAndUpdate({ id: user.id }, { $set: { token: null } });
+router.get(
+  "/venues/:id",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const venue = await getVenueOr404(req.params.id);
+    if (
+      venue.status !== "Approved" &&
+      req.currentUser?.role !== "Admin" &&
+      venue.ownerId !== req.currentUser?.id
+    ) {
+      throw httpError(404, "Venue not found");
     }
-  }
+    res.json(venue);
+  }),
+);
 
-  res.json({ message: "Logged out successfully." });
-});
+router.get(
+  "/courts",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const [courts, venues] = await Promise.all([
+      Court.find().sort({ name: 1 }),
+      Venue.find().sort({ name: 1 }),
+    ]);
+    const venueById = new Map(venues.map((venue) => [venue.id, venue]));
+    res.json(
+      courts.filter((court) => {
+        const venue = venueById.get(court.venueId);
+        return (
+          venue?.status === "Approved" ||
+          req.currentUser?.role === "Admin" ||
+          venue?.ownerId === req.currentUser?.id
+        );
+      }),
+    );
+  }),
+);
 
-router.post("/venues", async (req, res) => {
-  const {
-    name,
-    address,
-    shortLocation,
-    description,
-    sports = [],
-    startingPrice,
-    image,
-    amenities = [],
-    operatingHours,
-    ownerId,
-    status,
-  } = req.body || {};
+router.get(
+  "/open-matches",
+  asyncHandler(async (_req, res) => {
+    res.json(await OpenMatch.find().sort({ createdAt: -1 }));
+  }),
+);
 
-  if (!name || !address) {
-    return res
-      .status(400)
-      .json({ message: "Venue name and address are required." });
-  }
+router.get(
+  "/bookings",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const [bookings, venues] = await Promise.all([
+      Booking.find().sort({ createdAt: -1 }),
+      Venue.find().sort({ name: 1 }),
+    ]);
+    const ownedVenueIds = new Set(
+      venues
+        .filter((venue) => venue.ownerId === req.currentUser?.id)
+        .map((venue) => venue.id),
+    );
+    res.json(
+      bookings.map((booking) => {
+        const plain = booking.toObject();
+        const canSeeDetails =
+          req.currentUser?.role === "Admin" ||
+          plain.userId === req.currentUser?.id ||
+          ownedVenueIds.has(plain.venueId);
+        if (canSeeDetails) return plain;
+        // Public slot occupancy only: enough for availability calendars,
+        // without exposing customer names, emails, or payment details.
+        return {
+          id: plain.id,
+          venueId: plain.venueId,
+          courtName: plain.courtName,
+          sport: plain.sport,
+          date: plain.date,
+          timeSlot: plain.timeSlot,
+          status: plain.status,
+          createdAt: plain.createdAt,
+        };
+      }),
+    );
+  }),
+);
 
-  const venue = await Venue.create({
-    id: `v_${Date.now()}`,
-    name,
-    description: description || "New sports facility",
-    address,
-    shortLocation: shortLocation || address.split(",")[0],
-    sports: Array.isArray(sports) ? sports : [sports],
-    startingPrice: Number(startingPrice || 0),
-    rating: 5,
-    reviewsCount: 0,
-    status: status || "Pending",
-    ownerId: ownerId || "u2",
-    image:
-      image ||
-      "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
-    amenities: amenities.length ? amenities : ["Parking", "WiFi"],
-    operatingHours: operatingHours || "06:00 AM - 11:00 PM",
-    photos: [
-      image ||
-        "https://images.unsplash.com/photo-1521537634581-0dced2efa2a3?auto=format&fit=crop&w=800&q=80",
-    ],
-  });
+router.get(
+  "/reports",
+  requireRole("Admin"),
+  asyncHandler(async (_req, res) => {
+    res.json(await Report.find().sort({ createdAt: -1 }));
+  }),
+);
 
-  res.status(201).json(venue);
-});
+router.get(
+  "/users",
+  requireRole("Admin"),
+  asyncHandler(async (_req, res) => {
+    const users = await User.find().sort({ name: 1 });
+    res.json(users.map((user) => sanitizeUser(user)));
+  }),
+);
 
-router.put("/venues/:id", async (req, res) => {
-  const venue = await Venue.findOneAndUpdate(
-    { id: req.params.id },
-    { $set: req.body },
-    { new: true },
-  );
-  if (!venue) return res.status(404).json({ message: "Venue not found" });
-  res.json(venue);
-});
+router.patch(
+  "/users/:id/status",
+  requireRole("Admin"),
+  asyncHandler(async (req, res) => {
+    const status = cleanString(bodyOf(req).status, { max: 20 });
+    if (!USER_STATUSES.includes(status))
+      throw httpError(400, "Invalid user status.");
+    if (req.params.id === req.currentUser.id && status === "Banned") {
+      throw httpError(400, "You cannot ban your own account.");
+    }
+    const target = await User.findOne({ id: req.params.id });
+    if (!target) throw httpError(404, "User not found");
+    if (target.role === "Admin" && status === "Banned") {
+      throw httpError(400, "Administrator accounts cannot be banned here.");
+    }
+    const user = await User.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: { status, ...(status === "Banned" ? { tokenHash: null } : {}) } },
+      { new: true },
+    );
+    res.json(sanitizeUser(user));
+  }),
+);
 
-router.delete("/venues/:id", async (req, res) => {
-  const result = await Venue.deleteOne({ id: req.params.id });
-  if (result.deletedCount === 0)
-    return res.status(404).json({ message: "Venue not found" });
-  await Court.deleteMany({ venueId: req.params.id });
-  res.json({ message: "Venue and associated courts deleted successfully" });
-});
+router.get(
+  "/auth/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json({ user: sanitizeUser(req.currentUser) });
+  }),
+);
 
-router.post("/courts", async (req, res) => {
-  const { venueId, name, sport, pricePerHour, operatingHours } = req.body || {};
+router.patch(
+  "/auth/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const updates = {};
+    if (body.name !== undefined) {
+      updates.name = cleanString(body.name, { max: 100, required: true });
+      if (!updates.name) throw httpError(400, "Name is required.");
+    }
+    if (body.phone !== undefined)
+      updates.phone = cleanString(body.phone, { max: 30 });
+    if (body.avatar !== undefined) {
+      updates.avatar = cleanUrl(body.avatar);
+      if (!updates.avatar)
+        throw httpError(400, "Avatar must be a valid image URL.");
+    }
+    if (body.favoriteSports !== undefined) {
+      updates.favoriteSports = cleanStringArray(body.favoriteSports).filter(
+        (sport) => SPORTS.includes(sport),
+      );
+    }
+    if (body.companyName !== undefined) {
+      updates.companyName = cleanString(body.companyName, { max: 120 });
+    }
+    const user = await User.findOneAndUpdate(
+      { id: req.currentUser.id },
+      { $set: updates },
+      { new: true },
+    );
+    res.json({ user: sanitizeUser(user) });
+  }),
+);
 
-  if (!venueId || !name || !sport) {
-    return res.status(400).json({ message: "Court details are incomplete." });
-  }
+router.post(
+  "/auth/login",
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const email = cleanEmail(body.email);
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!email || !password)
+      throw httpError(400, "Email and password are required.");
 
-  const court = await Court.create({
-    id: `c_${Date.now()}`,
-    venueId,
-    name,
-    sport,
-    pricePerHour: Number(pricePerHour || 0),
-    operatingHours: operatingHours || "06:00 - 23:00",
-    status: "Available",
-    blockedSlots: [],
-  });
+    const user = await User.findOne({ email });
+    if (
+      !user ||
+      !verifyPassword(password, user.passwordHash || user.password)
+    ) {
+      throw httpError(401, "Invalid email or password.");
+    }
+    if (user.status === "Banned") {
+      throw httpError(
+        403,
+        "Account has been suspended. Please contact support.",
+      );
+    }
 
-  res.status(201).json(court);
-});
-
-router.put("/courts/:id", async (req, res) => {
-  const court = await Court.findOneAndUpdate(
-    { id: req.params.id },
-    { $set: req.body },
-    { new: true },
-  );
-  if (!court) return res.status(404).json({ message: "Court not found" });
-  res.json(court);
-});
-
-router.delete("/courts/:id", async (req, res) => {
-  const result = await Court.deleteOne({ id: req.params.id });
-  if (result.deletedCount === 0)
-    return res.status(404).json({ message: "Court not found" });
-  res.json({ message: "Court deleted successfully" });
-});
-
-router.patch("/courts/:id/slots", async (req, res) => {
-  const court = await Court.findOne({ id: req.params.id });
-  if (!court) return res.status(404).json({ message: "Court not found" });
-
-  const { timeSlot } = req.body || {};
-  const currentBlocked = court.blockedSlots || [];
-  const updated = currentBlocked.includes(timeSlot)
-    ? currentBlocked.filter((s) => s !== timeSlot)
-    : [...currentBlocked, timeSlot];
-
-  court.blockedSlots = updated;
-  await court.save();
-  res.json(court);
-});
-
-router.post("/reports", async (req, res) => {
-  const { reporterName, targetType, targetName, reason } = req.body || {};
-  if (!targetName || !reason) {
-    return res.status(400).json({ message: "Report details are incomplete." });
-  }
-
-  const report = await Report.create({
-    id: `r_${Date.now()}`,
-    reporterName: reporterName || "Anonymous User",
-    targetType: targetType || "Facility",
-    targetName,
-    reason,
-    status: "Pending Review",
-    date: new Date().toISOString().split("T")[0],
-  });
-
-  res.status(201).json(report);
-});
-
-router.patch("/reports/:id/status", async (req, res) => {
-  const report = await Report.findOneAndUpdate(
-    { id: req.params.id },
-    { $set: { status: req.body.status || "Resolved" } },
-    { new: true },
-  );
-  if (!report) return res.status(404).json({ message: "Report not found" });
-  res.json(report);
-});
-
-router.post("/bookings", async (req, res) => {
-  const {
-    userId,
-    userName,
-    userEmail,
-    venueId,
-    venueName,
-    courtName,
-    sport,
-    date,
-    timeSlot,
-    totalPrice,
-    splitPay = false,
-    splitEmails = [],
-  } = req.body || {};
-
-  if (!userId || !venueId || !courtName || !date || !timeSlot) {
-    return res.status(400).json({ message: "Booking details are incomplete." });
-  }
-
-  const existingBookings = await Booking.find({
-    venueId,
-    courtName,
-    date,
-    timeSlot,
-  });
-
-  const isDoubleBooked = existingBookings.some((b) => b.status !== "Cancelled");
-  if (isDoubleBooked) {
-    return res.status(409).json({
-      message:
-        "This time slot is already booked by another user. Please select a different time slot.",
+    const token = createSessionToken();
+    const updates = { tokenHash: hashSessionToken(token) };
+    if (!user.passwordHash) updates.passwordHash = hashPassword(password);
+    const updatedUser = await User.findOneAndUpdate(
+      { id: user.id },
+      { $set: updates },
+      { new: true },
+    );
+    res.json({
+      user: sanitizeUser(updatedUser),
+      token,
+      message: "Login successful",
     });
-  }
+  }),
+);
 
-  const booking = await Booking.create({
-    id: `b${Date.now()}`,
-    userId,
-    userName,
-    userEmail,
-    venueId,
-    venueName,
-    courtName,
-    sport,
-    date,
-    timeSlot,
-    totalPrice,
-    status: "Confirmed",
-    isSplitPay: splitPay,
-    splitPlayers:
-      splitPay && splitEmails.length > 0
+router.post(
+  "/auth/register",
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const name = cleanString(body.name, { max: 100, required: true });
+    const email = cleanEmail(body.email);
+    const password = typeof body.password === "string" ? body.password : "";
+    const role = REGISTERABLE_ROLES.includes(body.role) ? body.role : "User";
+    if (!name || !email || password.length < 8) {
+      throw httpError(
+        400,
+        "Name, a valid email, and a password of at least 8 characters are required.",
+      );
+    }
+    if (await User.findOne({ email })) {
+      throw httpError(409, "User with this email already exists.");
+    }
+
+    const userId = makeId("u");
+    const token = createSessionToken();
+    const avatar =
+      cleanUrl(body.avatar) ||
+      defaultAvatars[crypto.randomInt(defaultAvatars.length)];
+    const newUser = await User.create({
+      id: userId,
+      name,
+      email,
+      passwordHash: hashPassword(password),
+      role,
+      status: "Active",
+      avatar,
+      phone: cleanString(body.phone, { max: 30 }) || "+1 555-0100",
+      favoriteSports: cleanStringArray(body.favoriteSports).filter((sport) =>
+        SPORTS.includes(sport),
+      ),
+      tokenHash: hashSessionToken(token),
+      createdAt: new Date().toISOString(),
+    });
+    res.status(201).json({
+      user: sanitizeUser(newUser),
+      token,
+      message: "Registration successful",
+    });
+  }),
+);
+
+router.post(
+  "/auth/logout",
+  asyncHandler(async (req, res) => {
+    const token = getBearerToken(req);
+    if (token) {
+      const user = await User.findOne({ tokenHash: hashSessionToken(token) });
+      if (user) {
+        await User.findOneAndUpdate(
+          { id: user.id },
+          { $set: { tokenHash: null } },
+        );
+      }
+    }
+    res.json({ message: "Logged out successfully." });
+  }),
+);
+
+const venuePayload = (body, { partial = false } = {}) => {
+  const payload = {};
+  const setString = (key, max, required = false) => {
+    if (body[key] === undefined && partial) return;
+    const value = cleanString(body[key], { max, required });
+    if (required && !value)
+      throw httpError(400, "Venue name and address are required.");
+    if (value || !partial) payload[key] = value;
+  };
+
+  setString("name", 140, !partial);
+  setString("address", 240, !partial);
+  setString("description", 1000);
+  setString("shortLocation", 120);
+  setString("operatingHours", 80);
+  if (body.sports !== undefined || !partial) {
+    payload.sports = cleanStringArray(body.sports).filter((sport) =>
+      SPORTS.includes(sport),
+    );
+    if (!partial && payload.sports.length === 0) payload.sports = ["Badminton"];
+  }
+  if (body.startingPrice !== undefined || !partial) {
+    payload.startingPrice = cleanNumber(body.startingPrice ?? 0, {
+      max: 100000,
+    });
+    if (payload.startingPrice === null)
+      throw httpError(400, "Starting price is invalid.");
+  }
+  if (body.image !== undefined || !partial) {
+    payload.image = cleanUrl(body.image) || venueImages.Arena;
+  }
+  if (body.photos !== undefined || !partial) {
+    const photos = (Array.isArray(body.photos) ? body.photos : [])
+      .map((photo) => cleanUrl(photo))
+      .filter(Boolean)
+      .slice(0, 8);
+    payload.photos = photos.length
+      ? photos
+      : [payload.image || venueImages.Arena];
+  }
+  if (body.amenities !== undefined || !partial) {
+    payload.amenities = cleanStringArray(body.amenities);
+    if (!partial && payload.amenities.length === 0)
+      payload.amenities = ["Parking", "WiFi"];
+  }
+  if (!payload.shortLocation && payload.address) {
+    payload.shortLocation = payload.address.split(",")[0].trim();
+  }
+  if (!partial && !payload.description)
+    payload.description = "New sports facility";
+  if (!partial && !payload.operatingHours)
+    payload.operatingHours = "06:00 AM - 11:00 PM";
+  return payload;
+};
+
+router.post(
+  "/venues",
+  requireRole("Facility Owner", "Admin"),
+  asyncHandler(async (req, res) => {
+    const payload = venuePayload(bodyOf(req));
+    const venue = await Venue.create({
+      id: makeId("v"),
+      ...payload,
+      rating: 5,
+      reviewsCount: 0,
+      status: req.currentUser.role === "Admin" ? "Approved" : "Pending",
+      ownerId: req.currentUser.id,
+      createdAt: new Date().toISOString(),
+    });
+    res.status(201).json(venue);
+  }),
+);
+
+router.put(
+  "/venues/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const venue = await getVenueOr404(req.params.id);
+    await requireVenueManager(req, venue);
+    const updated = await Venue.findOneAndUpdate(
+      { id: venue.id },
+      { $set: venuePayload(bodyOf(req), { partial: true }) },
+      { new: true },
+    );
+    res.json(updated);
+  }),
+);
+
+router.delete(
+  "/venues/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const venue = await getVenueOr404(req.params.id);
+    await requireVenueManager(req, venue);
+    await Venue.deleteOne({ id: venue.id });
+    await Court.deleteMany({ venueId: venue.id });
+    res.json({ message: "Venue and associated courts deleted successfully" });
+  }),
+);
+
+const courtPayload = (body, { partial = false } = {}) => {
+  const payload = {};
+  if (body.name !== undefined || !partial) {
+    payload.name = cleanString(body.name, { max: 140, required: !partial });
+    if (!partial && !payload.name)
+      throw httpError(400, "Court details are incomplete.");
+  }
+  if (body.sport !== undefined || !partial) {
+    payload.sport = cleanString(body.sport, { max: 40 });
+    if (!SPORTS.includes(payload.sport))
+      throw httpError(400, "Select a supported sport.");
+  }
+  if (body.pricePerHour !== undefined || !partial) {
+    payload.pricePerHour = cleanNumber(body.pricePerHour ?? 0, { max: 100000 });
+    if (payload.pricePerHour === null)
+      throw httpError(400, "Court price is invalid.");
+  }
+  if (body.operatingHours !== undefined || !partial) {
+    payload.operatingHours =
+      cleanString(body.operatingHours, { max: 80 }) || "06:00 - 23:00";
+  }
+  if (body.status !== undefined) {
+    if (!["Available", "Maintenance", "Unavailable"].includes(body.status)) {
+      throw httpError(400, "Invalid court status.");
+    }
+    payload.status = body.status;
+  }
+  return payload;
+};
+
+router.post(
+  "/courts",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const venue = await getVenueOr404(cleanString(body.venueId, { max: 100 }));
+    await requireVenueManager(req, venue);
+    const court = await Court.create({
+      id: makeId("c"),
+      venueId: venue.id,
+      ...courtPayload(body),
+      status: "Available",
+      blockedSlots: [],
+      createdAt: new Date().toISOString(),
+    });
+    res.status(201).json(court);
+  }),
+);
+
+router.put(
+  "/courts/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const court = await getCourtOr404(req.params.id);
+    await requireVenueManager(req, await getVenueOr404(court.venueId));
+    const updated = await Court.findOneAndUpdate(
+      { id: court.id },
+      { $set: courtPayload(bodyOf(req), { partial: true }) },
+      { new: true },
+    );
+    res.json(updated);
+  }),
+);
+
+router.delete(
+  "/courts/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const court = await getCourtOr404(req.params.id);
+    await requireVenueManager(req, await getVenueOr404(court.venueId));
+    await Court.deleteOne({ id: court.id });
+    res.json({ message: "Court deleted successfully" });
+  }),
+);
+
+router.patch(
+  "/courts/:id/slots",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const court = await getCourtOr404(req.params.id);
+    await requireVenueManager(req, await getVenueOr404(court.venueId));
+    const timeSlot = cleanString(bodyOf(req).timeSlot, {
+      max: 40,
+      required: true,
+    });
+    if (!timeSlot) throw httpError(400, "A time slot is required.");
+    const currentBlocked = Array.isArray(court.blockedSlots)
+      ? court.blockedSlots
+      : [];
+    const blockedSlots = currentBlocked.includes(timeSlot)
+      ? currentBlocked.filter((slot) => slot !== timeSlot)
+      : [...currentBlocked, timeSlot];
+    const updated = await Court.findOneAndUpdate(
+      { id: court.id },
+      { $set: { blockedSlots } },
+      { new: true },
+    );
+    res.json(updated);
+  }),
+);
+
+router.post(
+  "/reports",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const targetName = cleanString(body.targetName, {
+      max: 160,
+      required: true,
+    });
+    const reason = cleanString(body.reason, { max: 1000, required: true });
+    if (!targetName || !reason)
+      throw httpError(400, "Report details are incomplete.");
+    const report = await Report.create({
+      id: makeId("r"),
+      reporterId: req.currentUser.id,
+      reporterName: req.currentUser.name,
+      targetType: cleanString(body.targetType, { max: 60 }) || "Facility",
+      targetName,
+      reason,
+      status: "Pending Review",
+      date: new Date().toISOString().split("T")[0],
+      createdAt: new Date().toISOString(),
+    });
+    res.status(201).json(report);
+  }),
+);
+
+router.patch(
+  "/reports/:id/status",
+  requireRole("Admin"),
+  asyncHandler(async (req, res) => {
+    const status = cleanString(bodyOf(req).status, { max: 30 }) || "Resolved";
+    if (!REPORT_STATUSES.includes(status))
+      throw httpError(400, "Invalid report status.");
+    const report = await Report.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: { status } },
+      { new: true },
+    );
+    if (!report) throw httpError(404, "Report not found");
+    res.json(report);
+  }),
+);
+
+router.post(
+  "/bookings",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const venue = await getVenueOr404(cleanString(body.venueId, { max: 100 }));
+    if (
+      venue.status !== "Approved" &&
+      !canManageVenue(req.currentUser, venue)
+    ) {
+      throw httpError(404, "Venue not found");
+    }
+    const courtName = cleanString(body.courtName, { max: 160, required: true });
+    const sport = cleanString(body.sport, { max: 40 });
+    const date = cleanString(body.date, { max: 10 });
+    const timeSlot = cleanString(body.timeSlot, { max: 40, required: true });
+    const totalPrice = cleanNumber(body.totalPrice, { max: 1000000 });
+    if (
+      !courtName ||
+      !SPORTS.includes(sport) ||
+      !isValidDate(date) ||
+      !timeSlot ||
+      totalPrice === null
+    ) {
+      throw httpError(400, "Booking details are incomplete or invalid.");
+    }
+
+    const existingBookings = await Booking.find({
+      venueId: venue.id,
+      courtName,
+      date,
+      timeSlot,
+    });
+    if (existingBookings.some((booking) => booking.status !== "Cancelled")) {
+      throw httpError(
+        409,
+        "This time slot is already booked by another user. Please select a different time slot.",
+      );
+    }
+
+    const splitPay = body.splitPay === true;
+    const splitEmails = splitPay
+      ? [
+          ...new Set(
+            (Array.isArray(body.splitEmails) ? body.splitEmails : [])
+              .map(cleanEmail)
+              .filter(Boolean),
+          ),
+        ]
+          .filter((email) => email !== req.currentUser.email)
+          .slice(0, 20)
+      : [];
+    const share = splitEmails.length
+      ? totalPrice / (splitEmails.length + 1)
+      : totalPrice;
+    const booking = await Booking.create({
+      id: makeId("b"),
+      userId: req.currentUser.id,
+      userName: req.currentUser.name,
+      userEmail: req.currentUser.email,
+      venueId: venue.id,
+      venueName: venue.name,
+      courtName,
+      sport,
+      date,
+      timeSlot,
+      totalPrice,
+      status: "Confirmed",
+      bookingCategory: splitPay ? "Split-Pay" : "Standard",
+      isSplitPay: splitPay,
+      splitPlayers: splitEmails.length
         ? [
             {
-              name: `${userName} (Host)`,
-              email: userEmail,
-              share: totalPrice / (splitEmails.length + 1),
+              name: `${req.currentUser.name} (Host)`,
+              email: req.currentUser.email,
+              share,
+              amount: share,
               status: "Paid",
             },
             ...splitEmails.map((email) => ({
               name: email.split("@")[0],
               email,
-              share: totalPrice / (splitEmails.length + 1),
+              share,
+              amount: share,
               status: "Pending Link Sent",
             })),
           ]
         : [],
-    createdAt: new Date().toISOString().split("T")[0],
-  });
+      createdAt: new Date().toISOString(),
+    });
+    res.status(201).json(booking);
+  }),
+);
 
-  res.status(201).json(booking);
-});
+router.patch(
+  "/bookings/:id/status",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const status = cleanString(bodyOf(req).status, { max: 30 });
+    if (!["Cancelled", "Confirmed", "Completed"].includes(status)) {
+      throw httpError(400, "Invalid booking status.");
+    }
+    const booking = await Booking.findOne({ id: req.params.id });
+    if (!booking) throw httpError(404, "Booking not found");
+    const venue = await Venue.findOne({ id: booking.venueId });
+    const canManage =
+      req.currentUser.role === "Admin" ||
+      booking.userId === req.currentUser.id ||
+      (venue && canManageVenue(req.currentUser, venue));
+    if (!canManage) throw httpError(403, "You cannot update this booking.");
+    if (
+      status !== "Cancelled" &&
+      booking.userId === req.currentUser.id &&
+      req.currentUser.role === "User"
+    ) {
+      throw httpError(
+        403,
+        "Only the facility or an administrator can change this status.",
+      );
+    }
+    const updated = await Booking.findOneAndUpdate(
+      { id: booking.id },
+      { $set: { status } },
+      { new: true },
+    );
+    res.json(updated);
+  }),
+);
 
-router.post("/open-matches", async (req, res) => {
-  const {
-    hostId,
-    hostName,
-    hostAvatar,
-    venueId,
-    venueName,
-    courtName,
-    sport,
-    date,
-    timeSlot,
-    totalCost,
-    totalSlots,
-    skillLevel,
-    description,
-  } = req.body || {};
+router.patch(
+  "/bookings/:id/split-pay",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const email = cleanEmail(bodyOf(req).email);
+    if (!email) throw httpError(400, "A valid player email is required.");
+    const booking = await Booking.findOne({ id: req.params.id });
+    if (!booking) throw httpError(404, "Booking not found");
+    if (
+      booking.userId !== req.currentUser.id &&
+      req.currentUser.role !== "Admin"
+    ) {
+      throw httpError(403, "You cannot update this split payment.");
+    }
+    const splitPlayers = (booking.splitPlayers || []).map((player) =>
+      player.email?.toLowerCase() === email
+        ? { ...player, status: "Paid" }
+        : player,
+    );
+    const updated = await Booking.findOneAndUpdate(
+      { id: booking.id },
+      { $set: { splitPlayers } },
+      { new: true },
+    );
+    res.json(updated);
+  }),
+);
 
-  if (!hostId || !venueId || !courtName || !date || !timeSlot) {
-    return res.status(400).json({ message: "Match details are incomplete." });
-  }
+router.post(
+  "/open-matches",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const venue = await getVenueOr404(cleanString(body.venueId, { max: 100 }));
+    if (
+      venue.status !== "Approved" &&
+      !canManageVenue(req.currentUser, venue)
+    ) {
+      throw httpError(404, "Venue not found");
+    }
+    const courtName = cleanString(body.courtName, { max: 160, required: true });
+    const sport = cleanString(body.sport, { max: 40 });
+    const date = cleanString(body.date, { max: 10 });
+    const timeSlot = cleanString(body.timeSlot, { max: 40, required: true });
+    const totalCost = cleanNumber(body.totalCost, { min: 0.01, max: 1000000 });
+    const totalSlots = cleanNumber(body.totalSlots, { min: 2, max: 100 });
+    if (
+      !courtName ||
+      !SPORTS.includes(sport) ||
+      !isValidDate(date) ||
+      !timeSlot ||
+      totalCost === null ||
+      totalSlots === null ||
+      !Number.isInteger(totalSlots)
+    ) {
+      throw httpError(400, "Match details are incomplete or invalid.");
+    }
 
-  const match = await OpenMatch.create({
-    id: `m_${Date.now()}`,
-    venueId,
-    venueName,
-    courtName,
-    sport,
-    date,
-    timeSlot,
-    totalCost,
-    perPlayerPrice: Number((totalCost / totalSlots).toFixed(2)),
-    totalSlots,
-    filledSlots: 1,
-    hostId,
-    hostName,
-    hostAvatar: hostAvatar || defaultAvatars[0],
-    skillLevel,
-    description,
-    participants: [{ userId: hostId, name: hostName, paid: true }],
-  });
+    const match = await OpenMatch.create({
+      id: makeId("m"),
+      venueId: venue.id,
+      venueName: venue.name,
+      courtName,
+      sport,
+      date,
+      timeSlot,
+      totalCost,
+      perPlayerPrice: Number((totalCost / totalSlots).toFixed(2)),
+      totalSlots,
+      filledSlots: 1,
+      hostId: req.currentUser.id,
+      hostName: req.currentUser.name,
+      hostAvatar: req.currentUser.avatar,
+      skillLevel: cleanString(body.skillLevel, { max: 60 }) || "Open to All",
+      description: cleanString(body.description, { max: 1000 }),
+      status: "Open",
+      participants: [
+        { userId: req.currentUser.id, name: req.currentUser.name, paid: true },
+      ],
+      players: [
+        {
+          userId: req.currentUser.id,
+          name: req.currentUser.name,
+          avatar: req.currentUser.avatar,
+          status: "Host (Paid)",
+        },
+      ],
+      createdAt: new Date().toISOString(),
+    });
+    res.status(201).json(match);
+  }),
+);
 
-  res.status(201).json(match);
-});
-
-router.post("/open-matches/:id/join", async (req, res) => {
-  const match = await OpenMatch.findOne({ id: req.params.id });
-  if (!match) return res.status(404).json({ message: "Match not found." });
-
-  const { userId, userName } = req.body || {};
-  if (!userId || !userName) {
-    return res
-      .status(400)
-      .json({ message: "User details are required to join." });
-  }
-
-  if (match.filledSlots >= match.totalSlots) {
-    return res.status(400).json({ message: "This match is already full." });
-  }
-
-  if (match.participants.some((p) => p.userId === userId)) {
-    return res
-      .status(400)
-      .json({ message: "You are already part of this match." });
-  }
-
-  match.filledSlots += 1;
-  match.participants.push({ userId, name: userName, paid: true });
-  await match.save();
-
-  res.json(match);
-});
-
-router.patch("/venues/:id/status", async (req, res) => {
-  const venue = await Venue.findOneAndUpdate(
-    { id: req.params.id },
-    {
-      $set: {
-        status: req.body.status || "Approved",
-        adminComments: req.body.comments || "",
+router.post(
+  "/open-matches/:id/join",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const match = await OpenMatch.findOne({ id: req.params.id });
+    if (!match) throw httpError(404, "Match not found.");
+    const participants = Array.isArray(match.participants)
+      ? match.participants
+      : [];
+    const players = Array.isArray(match.players) ? match.players : [];
+    if (participants.some((player) => player.userId === req.currentUser.id)) {
+      throw httpError(400, "You are already part of this match.");
+    }
+    if (match.filledSlots >= match.totalSlots) {
+      throw httpError(400, "This match is already full.");
+    }
+    const filledSlots = Number(match.filledSlots || participants.length) + 1;
+    const updated = await OpenMatch.findOneAndUpdate(
+      { id: match.id },
+      {
+        $set: {
+          filledSlots,
+          participants: [
+            ...participants,
+            {
+              userId: req.currentUser.id,
+              name: req.currentUser.name,
+              paid: true,
+            },
+          ],
+          players: [
+            ...players,
+            {
+              userId: req.currentUser.id,
+              name: req.currentUser.name,
+              avatar: req.currentUser.avatar,
+              status: "Joined",
+            },
+          ],
+          status: filledSlots >= match.totalSlots ? "Filled" : "Open",
+        },
       },
-    },
-    { new: true },
-  );
+      { new: true },
+    );
+    res.json(updated);
+  }),
+);
 
-  if (!venue) return res.status(404).json({ message: "Venue not found" });
-  res.json(venue);
-});
+router.patch(
+  "/venues/:id/status",
+  requireRole("Admin"),
+  asyncHandler(async (req, res) => {
+    const body = bodyOf(req);
+    const status = cleanString(body.status, { max: 30 }) || "Approved";
+    if (!VENUE_STATUSES.includes(status))
+      throw httpError(400, "Invalid venue status.");
+    const venue = await Venue.findOneAndUpdate(
+      { id: req.params.id },
+      {
+        $set: {
+          status,
+          adminComments: cleanString(body.comments, { max: 1000 }),
+        },
+      },
+      { new: true },
+    );
+    if (!venue) throw httpError(404, "Venue not found");
+    res.json(venue);
+  }),
+);
 
-router.get("/admin/stats", async (req, res) => {
-  const [venueTotal, bookingTotal, matchTotal, activeUsers, userTotal, ownerTotal] =
-    await Promise.all([
+router.get(
+  "/admin/stats",
+  requireRole("Admin"),
+  asyncHandler(async (_req, res) => {
+    const [
+      venueTotal,
+      bookingTotal,
+      matchTotal,
+      activeUsers,
+      userTotal,
+      ownerTotal,
+    ] = await Promise.all([
       Venue.countDocuments(),
       Booking.countDocuments(),
       OpenMatch.countDocuments(),
@@ -530,15 +1030,15 @@ router.get("/admin/stats", async (req, res) => {
       User.countDocuments(),
       User.countDocuments({ role: "Facility Owner" }),
     ]);
-
-  res.json({
-    totalVenues: venueTotal,
-    totalBookings: bookingTotal,
-    totalMatches: matchTotal,
-    activeUsers,
-    totalUsers: userTotal,
-    totalOwners: ownerTotal,
-  });
-});
+    res.json({
+      totalVenues: venueTotal,
+      totalBookings: bookingTotal,
+      totalMatches: matchTotal,
+      activeUsers,
+      totalUsers: userTotal,
+      totalOwners: ownerTotal,
+    });
+  }),
+);
 
 module.exports = { router, seedDatabase };

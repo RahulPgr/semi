@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
-import { handleImageError, defaultVenueSVGs } from "../../utils/imageUtils";
+import { venueImages } from "../../utils/imageUtils";
 import {
   Search,
   Star,
@@ -17,7 +18,7 @@ import {
  * Landing view featuring Cricket, Football, Pickleball, Badminton, and Kabaddi venues.
  */
 export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
-  const { venues, courts = [], openMatches } = useApp();
+  const { venues, courts = [] } = useApp();
 
   // Search & Sport Category state
   const [searchTerm, setSearchTerm] = useState("");
@@ -25,6 +26,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
   // Hero Carousel Slide Index state
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
 
   const heroSlides = [
     {
@@ -39,18 +41,18 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       gradient:
         "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(14, 116, 144, 0.4) 50%, rgba(56, 189, 248, 0.15) 100%)",
       highlights: [
-        "⚡ Automated Bowling Machine",
-        "🏆 Synthetic Turf Pitch",
-        "💡 500 Lux Floodlights",
+        "Automated bowling machine",
+        "Synthetic turf pitch",
+        "Professional floodlights",
       ],
       startingPrice: "$40",
       rating: "4.8 (112 reviews)",
       venueName: "Thunder Box Cricket Complex",
-      image: defaultVenueSVGs.Cricket,
+      image: venueImages.Cricket,
     },
     {
       badge: "POPULAR FOOTBALL TURF",
-      title: "FIFA 3G Astro Football Pitch",
+      title: "Premium 3G Astro Football Pitch",
       subtitle:
         "High-impact 5-a-side and 7-a-side turfs designed for fast-paced competitive matches.",
       btnText: "Reserve Football Turf",
@@ -60,14 +62,14 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       gradient:
         "linear-gradient(135deg, rgba(9, 13, 22, 0.95) 0%, rgba(4, 120, 87, 0.45) 50%, rgba(52, 211, 153, 0.15) 100%)",
       highlights: [
-        "⚽ 5-a-Side & 7-a-Side",
-        "🛡️ Shock-Absorbing Turf",
-        "🚿 Locker Rooms & Showers",
+        "5-a-side and 7-a-side",
+        "Shock-absorbing turf",
+        "Locker rooms and showers",
       ],
       startingPrice: "$50",
       rating: "4.9 (135 reviews)",
       venueName: "Velocity Football Turf",
-      image: defaultVenueSVGs.Football,
+      image: venueImages.Football,
     },
     {
       badge: "TRENDING PICKLEBALL HUB",
@@ -77,18 +79,18 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       btnText: "Explore Courts",
       sport: "Pickleball",
       iconEmoji: "🏓",
-      glowColor: "#a855f7",
+      glowColor: "#2dd4bf",
       gradient:
         "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(126, 34, 206, 0.4) 50%, rgba(168, 85, 247, 0.15) 100%)",
       highlights: [
-        "🏓 Cushioned Pro Surface",
-        "❄️ Air Conditioned Arena",
-        "🎾 Paddle & Shuttle Rentals",
+        "Cushioned pro surface",
+        "Climate-controlled arena",
+        "Paddle and shuttle rentals",
       ],
       startingPrice: "$32",
       rating: "4.7 (68 reviews)",
       venueName: "Smash Pickleball Arena",
-      image: defaultVenueSVGs.Pickleball,
+      image: venueImages.Pickleball,
     },
     {
       badge: "PRO MAT ARENA",
@@ -98,28 +100,29 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       btnText: "Book Kabaddi Mat",
       sport: "Kabaddi",
       iconEmoji: "🤼",
-      glowColor: "#f97316",
+      glowColor: "#f59e0b",
       gradient:
         "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(194, 65, 12, 0.45) 50%, rgba(249, 115, 22, 0.15) 100%)",
       highlights: [
-        "🤼 Official Regulation Mat",
-        "📊 Digital Scoreboard",
-        "🩺 Medical Trainer Desk",
+        "Official regulation mat",
+        "Digital scoreboard",
+        "Medical support desk",
       ],
       startingPrice: "$35",
       rating: "4.9 (88 reviews)",
       venueName: "Pro Kabaddi Mat Arena",
-      image: defaultVenueSVGs.Kabaddi,
+      image: venueImages.Kabaddi,
     },
   ];
 
   // Auto-play sliding banner interval (every 5 seconds)
   useEffect(() => {
+    if (isHeroPaused) return undefined;
     const timer = setInterval(() => {
       setCurrentSlideIndex((prev) => (prev + 1) % heroSlides.length);
-    }, 5000);
+    }, 6000);
     return () => clearInterval(timer);
-  }, [heroSlides.length]);
+  }, [heroSlides.length, isHeroPaused]);
 
   const handleNextSlide = () => {
     setCurrentSlideIndex((prev) => (prev + 1) % heroSlides.length);
@@ -147,8 +150,12 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       (Array.isArray(venue.sports) &&
         venue.sports.some(
           (s) =>
-            String(s || "").toLowerCase().trim() === selectedSport.toLowerCase().trim() ||
-            String(s || "").toLowerCase().includes(selectedSport.toLowerCase()) ||
+            String(s || "")
+              .toLowerCase()
+              .trim() === selectedSport.toLowerCase().trim() ||
+            String(s || "")
+              .toLowerCase()
+              .includes(selectedSport.toLowerCase()) ||
             selectedSport.toLowerCase().includes(String(s || "").toLowerCase()),
         ));
     return matchesSearch && matchesSport;
@@ -165,13 +172,13 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
   const activeSlide = heroSlides[currentSlideIndex] || heroSlides[0];
   const activeSlideVenue = activeSlide
     ? venues.find(
-        (v) =>
-          v?.name?.toLowerCase() === activeSlide.venueName?.toLowerCase(),
+        (v) => v?.name?.toLowerCase() === activeSlide.venueName?.toLowerCase(),
       )
     : null;
   const activeSlideCourtsCount = activeSlideVenue
     ? (courts || []).filter(
-        (c) => c && c.venueId === activeSlideVenue.id && c.status === "Available",
+        (c) =>
+          c && c.venueId === activeSlideVenue.id && c.status === "Available",
       ).length
     : 2;
 
@@ -187,6 +194,11 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       >
         <div className="container">
           <div
+            className="hero-shell"
+            onMouseEnter={() => setIsHeroPaused(true)}
+            onMouseLeave={() => setIsHeroPaused(false)}
+            onFocus={() => setIsHeroPaused(true)}
+            onBlur={() => setIsHeroPaused(false)}
             style={{
               position: "relative",
               background: activeSlide.gradient,
@@ -242,6 +254,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
             >
               {heroSlides.map((slide, idx) => (
                 <button
+                  type="button"
                   key={idx}
                   onClick={() => setCurrentSlideIndex(idx)}
                   style={{
@@ -280,6 +293,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
             {/* Slider Navigation Arrows */}
             <button
+              type="button"
+              className="hero-arrow"
+              aria-label="Previous featured venue"
               onClick={handlePrevSlide}
               style={{
                 position: "absolute",
@@ -313,6 +329,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
             </button>
 
             <button
+              type="button"
+              className="hero-arrow"
+              aria-label="Next featured venue"
               onClick={handleNextSlide}
               style={{
                 position: "absolute",
@@ -327,7 +346,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",
-                justify: "center",
+                justifyContent: "center",
                 cursor: "pointer",
                 zIndex: 20,
                 backdropFilter: "blur(8px)",
@@ -347,14 +366,15 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
             {/* Split Content Layout */}
             <div
+              className="hero-grid"
               style={{
                 display: "grid",
-                gridTemplateColumns: "1.3fr 1fr",
+                gridTemplateColumns: "1.15fr 0.85fr",
                 gap: "2.5rem",
                 alignItems: "center",
                 position: "relative",
                 zIndex: 10,
-                padding: "0 1rem",
+                padding: "0 2rem",
               }}
             >
               {/* Left Column Text & CTAs */}
@@ -376,6 +396,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 </div>
 
                 <h1
+                  className="hero-title"
                   style={{
                     fontSize: "3rem",
                     lineHeight: 1.12,
@@ -431,6 +452,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                 {/* Action Buttons */}
                 <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
                   <button
+                    type="button"
                     onClick={() => {
                       if (activeSlide.sport !== "All")
                         setSelectedSport(activeSlide.sport);
@@ -450,6 +472,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => onNavigateTab("matchmaking")}
                     className="btn btn-secondary"
                     style={{ padding: "0.9rem 1.6rem", fontSize: "0.95rem" }}
@@ -462,8 +485,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
               {/* Right Column Interactive Showcase Card */}
               <div>
                 <div
+                  className="hero-showcase"
                   style={{
-                    background: "rgba(10, 15, 26, 0.75)",
+                    background: "rgba(7, 17, 31, 0.82)",
                     backdropFilter: "blur(16px)",
                     border: `1px solid ${activeSlide.glowColor}40`,
                     borderRadius: "var(--radius-lg)",
@@ -481,9 +505,11 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                       marginBottom: "1rem",
                     }}
                   >
-                    <img
+                    <SafeImage
                       src={activeSlide.image}
                       alt={activeSlide.title}
+                      fallbackSport={activeSlide.sport}
+                      loading="eager"
                       style={{
                         width: "100%",
                         height: "100%",
@@ -504,7 +530,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                         backdropFilter: "blur(4px)",
                       }}
                     >
-                      🟢 {activeSlideCourtsCount}{" "}
+                      {activeSlideCourtsCount}{" "}
                       {activeSlideCourtsCount === 1 ? "Court" : "Courts"} Open
                       Today
                     </div>
@@ -540,8 +566,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                       marginBottom: "1rem",
                     }}
                   >
-                    Certified venue with instant online booking & split-pay
-                    checkout available.
+                    Approved venue with online booking and split-pay tracking.
                   </p>
 
                   <div
@@ -583,6 +608,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setSelectedSport(activeSlide.sport);
                         const section =
@@ -611,23 +637,24 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
               }}
             >
               {heroSlides.map((slide, idx) => (
-                <div
-                  key={idx}
+                <button
+                  key={slide.sport}
+                  type="button"
+                  aria-label={`Show ${slide.sport} featured venue`}
+                  aria-pressed={currentSlideIndex === idx}
                   onClick={() => setCurrentSlideIndex(idx)}
                   style={{
-                    width: currentSlideIndex === idx ? "32px" : "10px",
-                    height: "10px",
-                    borderRadius: "5px",
+                    width: currentSlideIndex === idx ? "34px" : "12px",
+                    height: "12px",
+                    padding: 0,
+                    border: 0,
+                    borderRadius: "999px",
                     background:
                       currentSlideIndex === idx
                         ? activeSlide.glowColor
-                        : "rgba(255,255,255,0.2)",
+                        : "rgba(255,255,255,0.28)",
                     cursor: "pointer",
-                    transition: "all 0.4s ease",
-                    boxShadow:
-                      currentSlideIndex === idx
-                        ? `0 0 10px ${activeSlide.glowColor}`
-                        : "none",
+                    transition: "all 0.3s ease",
                   }}
                 />
               ))}
@@ -639,8 +666,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
       {/* --- INTEGRATED SEARCH & CATEGORIES --- */}
       <div className="container" style={{ marginBottom: "2.5rem" }}>
         <div
+          className="search-shell"
           style={{
-            background: "rgba(18, 25, 41, 0.9)",
+            background: "rgba(9, 24, 41, 0.94)",
             border: "1px solid var(--border-glow)",
             borderRadius: "var(--radius-xl)",
             padding: "0.75rem 1.2rem",
@@ -652,8 +680,9 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
         >
           <Search size={22} style={{ color: "var(--accent-primary)" }} />
           <input
-            type="text"
-            placeholder="Search by venue name, Cricket, Football, Pickleball, Badminton, or Kabaddi..."
+            type="search"
+            aria-label="Search venues"
+            placeholder="Search venues, sports, or locations"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -679,7 +708,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
             padding: "2rem 2.4rem",
             display: "flex",
             alignItems: "center",
-            justify: "space-between",
+            justifyContent: "space-between",
             flexWrap: "wrap",
             gap: "1.5rem",
           }}
@@ -702,6 +731,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
           </div>
 
           <button
+            type="button"
             onClick={() => onNavigateTab("matchmaking")}
             className="btn btn-accent"
             style={{ padding: "0.85rem 1.6rem" }}
@@ -739,6 +769,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             {sportsCategories.map((category) => (
               <button
+                type="button"
                 key={category}
                 onClick={() => setSelectedSport(category)}
                 className={`btn btn-sm ${selectedSport === category ? "btn-primary" : "btn-secondary"}`}
@@ -763,6 +794,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
               No venues match your selected sport or search query.
             </h3>
             <button
+              type="button"
               onClick={() => {
                 setSearchTerm("");
                 setSelectedSport("All");
@@ -778,12 +810,12 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
             {filteredVenues.map((venue) => (
               <div
                 key={venue.id}
-                className="glass-panel"
+                className="glass-panel venue-card"
                 style={{
                   overflow: "hidden",
                   display: "flex",
                   flexDirection: "column",
-                  justify: "space-between",
+                  justifyContent: "space-between",
                 }}
               >
                 <div>
@@ -794,10 +826,10 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                       background: "#0f172a",
                     }}
                   >
-                    <img
+                    <SafeImage
                       src={venue.image}
                       alt={venue.name}
-                      onError={(e) => handleImageError(e, venue.sports[0])}
+                      fallbackSport={venue.sports?.[0]}
                       style={{
                         width: "100%",
                         height: "100%",
@@ -898,7 +930,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                     padding: "1.2rem 1.4rem",
                     display: "flex",
                     alignItems: "center",
-                    justify: "space-between",
+                    justifyContent: "space-between",
                     background: "rgba(10, 15, 26, 0.4)",
                   }}
                 >
@@ -932,6 +964,7 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => onSelectVenue(venue.id)}
                     className="btn btn-primary btn-sm"
                   >

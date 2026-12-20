@@ -1,21 +1,11 @@
 import React, { useState } from "react";
+import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
 import {
   SimpleBarChart,
   SportsPopularityChart,
 } from "../../components/SimpleChart";
-import {
-  Shield,
-  Users,
-  Store,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  MessageSquare,
-  Eye,
-  X,
-} from "lucide-react";
+import { Shield, CheckCircle2, XCircle, Eye, X } from "lucide-react";
 
 export const AdminDashboard = () => {
   const {
@@ -28,7 +18,6 @@ export const AdminDashboard = () => {
     approveFacility,
     rejectFacility,
     resolveReport,
-    showToast,
   } = useApp();
 
   const [activeAdminTab, setActiveAdminTab] = useState("overview"); // 'overview', 'approvals', 'moderation'
@@ -56,10 +45,59 @@ export const AdminDashboard = () => {
     setReviewComments("");
   };
 
+  const activeBookings = bookings.filter(
+    (booking) => booking.status !== "Cancelled",
+  );
+  const bookingTrends = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+    (label, index) => ({
+      label,
+      count: activeBookings.filter((booking) => {
+        const date = new Date(`${booking.date}T00:00:00`);
+        return (
+          !Number.isNaN(date.getTime()) && (date.getDay() + 6) % 7 === index
+        );
+      }).length,
+    }),
+  );
+  const usersByRole = ["User", "Facility Owner", "Admin"].map((label) => ({
+    label: label === "Facility Owner" ? "Owners" : `${label}s`,
+    count: users.filter((user) => user.role === label).length,
+  }));
+  const venueStatusData = ["Approved", "Pending", "Rejected"].map((label) => ({
+    label,
+    count: venues.filter((venue) => venue.status === label).length,
+  }));
+  const sportsDemand = [
+    "Cricket",
+    "Football",
+    "Pickleball",
+    "Badminton",
+    "Kabaddi",
+  ]
+    .map((name) => {
+      const count = activeBookings.filter(
+        (booking) => booking.sport === name,
+      ).length;
+      return {
+        name,
+        percentage: activeBookings.length
+          ? Math.round((count / activeBookings.length) * 100)
+          : 0,
+      };
+    })
+    .sort((a, b) => b.percentage - a.percentage);
+  const revenueByVenue = venues
+    .map((venue) => ({
+      label: venue.name.split(" ").slice(0, 2).join(" "),
+      gross: activeBookings
+        .filter((booking) => booking.venueId === venue.id)
+        .reduce((sum, booking) => sum + Number(booking.totalPrice || 0), 0),
+    }))
+    .sort((a, b) => b.gross - a.gross)
+    .slice(0, 5);
+
   const totalActiveCourtsCount =
-    courts && courts.length > 0
-      ? courts.length
-      : venues.length;
+    courts && courts.length > 0 ? courts.length : venues.length;
 
   return (
     <div
@@ -102,12 +140,14 @@ export const AdminDashboard = () => {
         {/* Tab Selector */}
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <button
+            type="button"
             onClick={() => setActiveAdminTab("overview")}
             className={`btn btn-sm ${activeAdminTab === "overview" ? "btn-primary" : "btn-secondary"}`}
           >
             Global Analytics
           </button>
           <button
+            type="button"
             onClick={() => setActiveAdminTab("approvals")}
             className={`btn btn-sm ${activeAdminTab === "approvals" ? "badge-purple" : "btn-secondary"}`}
             style={{ position: "relative" }}
@@ -127,7 +167,7 @@ export const AdminDashboard = () => {
                   fontSize: "0.7rem",
                   display: "flex",
                   alignItems: "center",
-                  justify: "center",
+                  justifyContent: "center",
                   fontWeight: 800,
                 }}
               >
@@ -136,6 +176,7 @@ export const AdminDashboard = () => {
             )}
           </button>
           <button
+            type="button"
             onClick={() => setActiveAdminTab("moderation")}
             className={`btn btn-sm ${activeAdminTab === "moderation" ? "btn-accent" : "btn-secondary"}`}
           >
@@ -203,7 +244,7 @@ export const AdminDashboard = () => {
               marginTop: "0.2rem",
             }}
           >
-            Verified venue hosts
+            Facility owner accounts
           </div>
         </div>
 
@@ -300,15 +341,15 @@ export const AdminDashboard = () => {
         <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
           <div className="grid-2">
             <SimpleBarChart
-              title="Platform Booking Activity Over Time"
-              data={globalStats.bookingTrends}
+              title="Bookings by Weekday"
+              data={bookingTrends}
               xKey="label"
               yKey="count"
               color="#10b981"
             />
             <SimpleBarChart
-              title="User Registration Trends (Monthly)"
-              data={globalStats.userRegistrationTrends}
+              title="Users by Role"
+              data={usersByRole}
               xKey="label"
               yKey="count"
               color="#06b6d4"
@@ -317,23 +358,17 @@ export const AdminDashboard = () => {
 
           <div className="grid-3">
             <SimpleBarChart
-              title="Facility Approval & Onboarding Trend"
-              data={[
-                { label: "May", count: 4 },
-                { label: "Jun", count: 7 },
-                { label: "Jul", count: 12 },
-                { label: "Aug", count: 18 },
-                { label: "Sep", count: 24 },
-              ]}
+              title="Facilities by Approval Status"
+              data={venueStatusData}
               xKey="label"
               yKey="count"
               color="#f59e0b"
             />
-            <SportsPopularityChart data={globalStats.sportsPopularity} />
+            <SportsPopularityChart data={sportsDemand} />
             <SimpleBarChart
-              title="Platform Earnings Overview ($ USD)"
-              data={globalStats.earningsSimulation}
-              xKey="month"
+              title="Recorded Booking Revenue by Venue ($)"
+              data={revenueByVenue}
+              xKey="label"
               yKey="gross"
               color="#8b5cf6"
             />
@@ -382,7 +417,7 @@ export const AdminDashboard = () => {
                     borderRadius: "var(--radius-md)",
                     padding: "1.2rem 1.5rem",
                     display: "flex",
-                    justify: "space-between",
+                    justifyContent: "space-between",
                     alignItems: "center",
                     flexWrap: "wrap",
                     gap: "1rem",
@@ -395,9 +430,10 @@ export const AdminDashboard = () => {
                       alignItems: "center",
                     }}
                   >
-                    <img
+                    <SafeImage
                       src={venue.image}
                       alt={venue.name}
+                      fallbackSport={venue.sports?.[0]}
                       style={{
                         width: "80px",
                         height: "80px",
@@ -436,12 +472,14 @@ export const AdminDashboard = () => {
 
                   <div style={{ display: "flex", gap: "0.6rem" }}>
                     <button
+                      type="button"
                       onClick={() => setSelectedFacilityForReview(venue)}
                       className="btn btn-secondary btn-sm"
                     >
                       <Eye size={14} /> Review Details & Photos
                     </button>
                     <button
+                      type="button"
                       onClick={() =>
                         approveFacility(venue.id, "Approved by Admin")
                       }
@@ -450,6 +488,7 @@ export const AdminDashboard = () => {
                       <CheckCircle2 size={14} /> Approve
                     </button>
                     <button
+                      type="button"
                       onClick={() =>
                         rejectFacility(venue.id, "Information incomplete")
                       }
@@ -535,6 +574,7 @@ export const AdminDashboard = () => {
 
                 {rep.status !== "Resolved" ? (
                   <button
+                    type="button"
                     onClick={() => resolveReport(rep.id)}
                     className="btn btn-secondary btn-sm"
                   >
@@ -568,6 +608,7 @@ export const AdminDashboard = () => {
             style={{ maxWidth: "600px" }}
           >
             <button
+              type="button"
               onClick={() => setSelectedFacilityForReview(null)}
               style={{
                 position: "absolute",
@@ -604,10 +645,11 @@ export const AdminDashboard = () => {
               }}
             >
               {selectedFacilityForReview.photos?.map((photo, i) => (
-                <img
+                <SafeImage
                   key={i}
                   src={photo}
-                  alt="Submitted photo"
+                  alt={`${selectedFacilityForReview.name} photo ${i + 1}`}
+                  fallbackSport={selectedFacilityForReview.sports?.[0]}
                   style={{
                     width: "100%",
                     height: "140px",
@@ -646,6 +688,7 @@ export const AdminDashboard = () => {
               style={{ display: "flex", gap: "0.8rem", marginTop: "1.2rem" }}
             >
               <button
+                type="button"
                 onClick={() => handleReject(selectedFacilityForReview.id)}
                 className="btn btn-outline-danger"
                 style={{ flex: 1 }}
@@ -653,6 +696,7 @@ export const AdminDashboard = () => {
                 <XCircle size={16} /> Reject Registration
               </button>
               <button
+                type="button"
                 onClick={() => handleApprove(selectedFacilityForReview.id)}
                 className="btn btn-primary"
                 style={{ flex: 2 }}

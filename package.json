@@ -4,26 +4,33 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev:cleanup": "powershell -ExecutionPolicy Bypass -File ./scripts/clear-ports.ps1",
-    "dev": "npm run dev:cleanup && concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev": "concurrently -n frontend,backend -c cyan,green \"npm run dev:frontend\" \"npm run dev:backend\"",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend run dev",
     "server": "node backend/server.js",
     "start": "node backend/server.js",
     "build": "npm --prefix frontend run build",
     "preview": "npm --prefix frontend run preview",
-    "prod": "npm run build && node backend/server.js"
-  },
-  "dependencies": {
-    "lucide-react": "^0.294.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "prod": "npm run build && node backend/server.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm run build",
+    "smoke": "node scripts/e2e-smoke.mjs",
+    "install:all": "npm ci && npm --prefix frontend ci && npm --prefix backend ci"
   },
   "devDependencies": {
-    "@types/react": "^18.2.43",
-    "@types/react-dom": "^18.2.17",
-    "@vitejs/plugin-react": "^4.2.1",
-    "concurrently": "^9.0.1",
-    "vite": "^5.0.8"
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3"
+  },
+  "description": "QuickCourt sports facility booking and solo matchmaking platform",
+  "engines": {
+    "node": ">=20.19.0"
   }
 }
