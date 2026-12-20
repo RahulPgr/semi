@@ -97,6 +97,15 @@ docker build -t quickcourt .
 docker run --rm -p 3001:3001 quickcourt
 ```
 
+### Vercel (free Hobby, no card)
+
+Import this repository in Vercel with the root directory set to `./`.
+`vercel.json` already sets the install command, build command, and
+`frontend/dist` output directory, so no dashboard overrides are needed.
+The Express API runs as a serverless function from `api/`, and the JSON
+database is copied to ephemeral `/tmp` storage on first run — data resets
+when the function instance is recycled, so this is a demo deployment.
+
 ### Render
 
 `render.yaml` defines a Node web service that installs dependencies with
@@ -110,6 +119,7 @@ managed database and move sessions/payments to production services.
 ## Project structure
 
 ```text
+api/        Vercel serverless entrypoint for the Express API
 frontend/   React application
 backend/    Express API, routes, models, seed data, and JSON persistence
 scripts/    Isolated end-to-end smoke test

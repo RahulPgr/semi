@@ -51,6 +51,14 @@ export default [
     },
   },
   {
+    files: ["api/**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: globals.node,
+    },
+  },
+  {
     files: ["scripts/**/*.mjs", "eslint.config.js", "frontend/vite.config.js"],
     languageOptions: {
       ecmaVersion: "latest",

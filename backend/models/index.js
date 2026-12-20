@@ -3,9 +3,14 @@ const path = require("path");
 const { defaultAvatars, seedData } = require("../data/seedData");
 const { hashPassword, isPasswordHash } = require("../utils/security");
 
+const BUNDLED_DATA_FILE = path.resolve(__dirname, "..", "data", "db.json");
+// Vercel's filesystem is read-only except /tmp, so the JSON store lives
+// there in serverless deployments. QUICKCOURT_DATA_FILE always wins.
 const DATA_FILE = process.env.QUICKCOURT_DATA_FILE
   ? path.resolve(process.env.QUICKCOURT_DATA_FILE)
-  : path.resolve(__dirname, "..", "data", "db.json");
+  : process.env.VERCEL
+    ? path.join("/tmp", "quickcourt-db.json")
+    : BUNDLED_DATA_FILE;
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -51,6 +56,21 @@ const migrateUserSecrets = (users) => {
 };
 
 const ensureFileExists = () => {
+  // First serverless run: seed /tmp from the bundled demo database.
+  if (
+    process.env.VERCEL &&
+    !process.env.QUICKCOURT_DATA_FILE &&
+    DATA_FILE !== BUNDLED_DATA_FILE &&
+    !fs.existsSync(DATA_FILE) &&
+    fs.existsSync(BUNDLED_DATA_FILE)
+  ) {
+    try {
+      fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+      fs.copyFileSync(BUNDLED_DATA_FILE, DATA_FILE);
+    } catch {
+      // Fall through: seedData below re-initializes an empty store.
+    }
+  }
   let fileData = null;
   try {
     if (fs.existsSync(DATA_FILE)) {

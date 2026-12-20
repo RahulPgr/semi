@@ -13,10 +13,6 @@ const app = express();
 app.disable("x-powered-by");
 
 const PORT = Number(process.env.PORT || 3001);
-if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
-  console.error("PORT must be an integer between 1 and 65535.");
-  process.exit(1);
-}
 
 const configuredOrigins = (process.env.CLIENT_ORIGIN || "")
   .split(",")
@@ -43,22 +39,55 @@ app.use((req, res, next) => {
 
 app.use(
   "/api",
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin)) {
-        callback(null, true);
-        return;
-      }
-      const error = new Error("CORS policy denied");
-      error.statusCode = 403;
-      callback(error);
-    },
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Auth-Token"],
-    credentials: true,
+  cors((req, callback) => {
+    const origin = req.headers.origin;
+    let sameOrigin = false;
+    try {
+      sameOrigin = Boolean(origin) && new URL(origin).host === req.headers.host;
+    } catch {
+      sameOrigin = false;
+    }
+    if (!origin || sameOrigin || allowedOrigins.has(origin)) {
+      callback(null, {
+        origin: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization", "X-Auth-Token"],
+        credentials: true,
+      });
+      return;
+    }
+    const error = new Error("CORS policy denied");
+    error.statusCode = 403;
+    callback(error);
   }),
 );
 app.use(express.json({ limit: "1mb" }));
+
+// Serverless (Vercel) imports the app without calling startServer(), so
+// connect + seed lazily before the first API request. Locally startServer()
+// awaits the same promise, so behaviour is unchanged.
+let initializationPromise = null;
+function ensureInitialized() {
+  if (!initializationPromise) {
+    initializationPromise = (async () => {
+      await connectDatabase();
+      await seedDatabase();
+    })().catch((error) => {
+      initializationPromise = null;
+      throw error;
+    });
+  }
+  return initializationPromise;
+}
+
+app.use("/api", async (_req, _res, next) => {
+  try {
+    await ensureInitialized();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 app.use("/api", router);
 
 const frontendDistPath = path.resolve(__dirname, "..", "frontend", "dist");
@@ -110,8 +139,11 @@ app.use((error, _req, res, _next) => {
 });
 
 async function startServer() {
-  await connectDatabase();
-  await seedDatabase();
+  if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+    console.error("PORT must be an integer between 1 and 65535.");
+    process.exit(1);
+  }
+  await ensureInitialized();
 
   const server = app.listen(PORT, () => {
     console.log(`QuickCourt backend running on http://localhost:${PORT}`);
@@ -145,4 +177,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, startServer };
+module.exports = { app, ensureInitialized, startServer };
