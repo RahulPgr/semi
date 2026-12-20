@@ -208,7 +208,7 @@ const AppContent = () => {
           >
             <ShieldAlert
               size={48}
-              style={{ color: "#f59e0b", marginBottom: "1rem" }}
+              style={{ color: "#e8a33d", marginBottom: "1rem" }}
             />
             <h3 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>
               Access Restricted
@@ -391,13 +391,13 @@ const AppContent = () => {
             zIndex: 2000,
             background:
               toastMessage.type === "error"
-                ? "linear-gradient(120deg, #fb4d6d, #f04e23)"
+                ? "linear-gradient(120deg, #ff3b30, #e03a12)"
                 : toastMessage.type === "info"
-                  ? "linear-gradient(120deg, #0891b2, #8b5cf6)"
-                  : "linear-gradient(120deg, #c8f542, #2dd4bf)",
+                  ? "linear-gradient(120deg, #2f8f89, #7c6aae)"
+                  : "linear-gradient(120deg, #ff4d24, #3aa6a0)",
             color:
               toastMessage.type === "success" || !toastMessage.type
-                ? "#14092e"
+                ? "#0a0a0a"
                 : "#ffffff",
             border: "1px solid rgba(255,255,255,0.35)",
             fontWeight: 700,

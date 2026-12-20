@@ -328,7 +328,7 @@ export const OwnerDashboard = () => {
             display: "flex",
             alignItems: "center",
             gap: "0.8rem",
-            color: "#fcd34d",
+            color: "#e8a33d",
             fontSize: "0.88rem",
           }}
         >
@@ -488,7 +488,7 @@ export const OwnerDashboard = () => {
               color:
                 activeVenue?.status === "Approved"
                   ? "var(--accent-light)"
-                  : "#fcd34d",
+                  : "#e8a33d",
             }}
           >
             {activeVenue?.status || "Approved"}
@@ -587,7 +587,7 @@ export const OwnerDashboard = () => {
                 data={activeTrendData}
                 xKey="day"
                 yKey="revenue"
-                color="#a3e635"
+                color="#9bc53d"
               />
             </div>
             <PeakHoursHeatmap data={peakHoursData} />
@@ -600,7 +600,7 @@ export const OwnerDashboard = () => {
               data={courtRevenueData}
               xKey="label"
               yKey="revenue"
-              color="#22d3ee"
+              color="#3aa6a0"
             />
             <SportsPopularityChart data={sportsDemandData} />
           </div>
@@ -655,7 +655,7 @@ export const OwnerDashboard = () => {
                 <div
                   key={court.id}
                   style={{
-                    background: "rgba(18, 11, 40, 0.6)",
+                    background: "rgba(10, 10, 10, 0.6)",
                     border: "1px solid var(--border-color)",
                     borderRadius: "var(--radius-md)",
                     padding: "1.2rem",
@@ -711,8 +711,8 @@ export const OwnerDashboard = () => {
                         <div
                           key={b.id}
                           style={{
-                            background: "rgba(163, 230, 53, 0.12)",
-                            border: "1px solid rgba(163, 230, 53, 0.3)",
+                            background: "rgba(255, 77, 36, 0.12)",
+                            border: "1px solid rgba(255, 77, 36, 0.3)",
                             borderRadius: "var(--radius-md)",
                             padding: "0.6rem 0.8rem",
                             fontSize: "0.8rem",
@@ -906,7 +906,7 @@ export const OwnerDashboard = () => {
                 <div
                   key={court.id}
                   style={{
-                    background: "rgba(18, 11, 40, 0.6)",
+                    background: "rgba(10, 10, 10, 0.6)",
                     padding: "1rem",
                     borderRadius: "var(--radius-md)",
                     border: "1px solid var(--border-color)",

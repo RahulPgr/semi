@@ -179,7 +179,7 @@ export const MyBookings = () => {
               width: "46px",
               height: "46px",
               borderRadius: "12px",
-              background: "rgba(139, 92, 246, 0.15)",
+              background: "rgba(124, 106, 174, 0.15)",
               color: "var(--accent-primary)",
               display: "flex",
               alignItems: "center",
@@ -220,7 +220,7 @@ export const MyBookings = () => {
               width: "46px",
               height: "46px",
               borderRadius: "12px",
-              background: "rgba(163, 230, 53, 0.15)",
+              background: "rgba(255, 77, 36, 0.15)",
               color: "var(--accent-emerald)",
               display: "flex",
               alignItems: "center",
@@ -543,10 +543,10 @@ export const MyBookings = () => {
               0;
 
             const cardAccentColor = isSolo
-              ? "#06b6d4"
+              ? "#2f8f89"
               : booking.isSplitPay
-                ? "#a855f7"
-                : "#a3e635";
+                ? "#7c6aae"
+                : "#9bc53d";
 
             return (
               <div
@@ -721,13 +721,13 @@ export const MyBookings = () => {
                           alignItems: "center",
                           gap: "0.5rem",
                           fontSize: "0.8rem",
-                          color: "#67e8f9",
+                          color: "#6fc7c1",
                         }}
                       >
                         <Share2 size={14} /> Split-Pay Active (
                         {booking.splitPlayers?.length || 0} Teammates)
                         {pendingSplitCount > 0 && (
-                          <span style={{ color: "#fcd34d", fontWeight: 600 }}>
+                          <span style={{ color: "#e8a33d", fontWeight: 600 }}>
                             • {pendingSplitCount} Pending Share Link(s)
                           </span>
                         )}

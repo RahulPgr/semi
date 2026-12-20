@@ -99,7 +99,7 @@ export const CreateMatchModal = () => {
               width: "46px",
               height: "46px",
               borderRadius: "14px",
-              background: "rgba(139, 92, 246, 0.2)",
+              background: "rgba(124, 106, 174, 0.2)",
               color: "var(--accent-light)",
               display: "flex",
               alignItems: "center",
@@ -250,8 +250,8 @@ export const CreateMatchModal = () => {
 
           <div
             style={{
-              background: "rgba(163, 230, 53, 0.1)",
-              border: "1px solid rgba(163, 230, 53, 0.3)",
+              background: "rgba(255, 77, 36, 0.1)",
+              border: "1px solid rgba(255, 77, 36, 0.3)",
               borderRadius: "var(--radius-md)",
               padding: "0.8rem 1rem",
               marginBottom: "1.2rem",

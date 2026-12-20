@@ -289,7 +289,7 @@ export const AdminDashboard = () => {
             Total Active Courts
           </div>
           <div
-            style={{ fontSize: "1.8rem", fontWeight: 800, color: "#22d3ee" }}
+            style={{ fontSize: "1.8rem", fontWeight: 800, color: "#3aa6a0" }}
           >
             {totalActiveCourtsCount}
           </div>
@@ -319,7 +319,7 @@ export const AdminDashboard = () => {
               fontSize: "1.8rem",
               fontWeight: 800,
               color:
-                pendingVenues.length > 0 ? "#fcd34d" : "var(--accent-light)",
+                pendingVenues.length > 0 ? "#e8a33d" : "var(--accent-light)",
             }}
           >
             {pendingVenues.length}
@@ -345,14 +345,14 @@ export const AdminDashboard = () => {
               data={bookingTrends}
               xKey="label"
               yKey="count"
-              color="#a3e635"
+              color="#9bc53d"
             />
             <SimpleBarChart
               title="Users by Role"
               data={usersByRole}
               xKey="label"
               yKey="count"
-              color="#06b6d4"
+              color="#2f8f89"
             />
           </div>
 
@@ -362,7 +362,7 @@ export const AdminDashboard = () => {
               data={venueStatusData}
               xKey="label"
               yKey="count"
-              color="#f59e0b"
+              color="#e8a33d"
             />
             <SportsPopularityChart data={sportsDemand} />
             <SimpleBarChart
@@ -370,7 +370,7 @@ export const AdminDashboard = () => {
               data={revenueByVenue}
               xKey="label"
               yKey="gross"
-              color="#8b5cf6"
+              color="#7c6aae"
             />
           </div>
         </div>

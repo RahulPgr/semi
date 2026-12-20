@@ -254,10 +254,10 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                   display: "flex",
                   alignItems: "center",
                   gap: "0.3rem",
-                  color: "#f59e0b",
+                  color: "#e8a33d",
                 }}
               >
-                <Star size={16} fill="#f59e0b" /> {venue.rating} (
+                <Star size={16} fill="#e8a33d" /> {venue.rating} (
                 {venue.reviewsCount} reviews)
               </span>
               <span
@@ -340,7 +340,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                       borderRadius: "var(--radius-md)",
                       cursor: "pointer",
                       transition: "transform 0.2s ease",
-                      background: "#1b0f38",
+                      background: "#161616",
                     }}
                   />
                 </button>
@@ -426,14 +426,14 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                     gap: "0.5rem",
                   }}
                 >
-                  <Star size={18} fill="#f59e0b" style={{ color: "#f59e0b" }} />{" "}
+                  <Star size={18} fill="#e8a33d" style={{ color: "#e8a33d" }} />{" "}
                   Customer Reviews ({venue.reviewsCount || 88})
                 </h3>
                 <span
                   style={{
                     fontSize: "0.9rem",
                     fontWeight: 800,
-                    color: "#f59e0b",
+                    color: "#e8a33d",
                   }}
                 >
                   {venue.rating || 4.8} / 5.0 Overall Rating
@@ -464,7 +464,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                   <div
                     key={idx}
                     style={{
-                      background: "rgba(18, 11, 40, 0.6)",
+                      background: "rgba(10, 10, 10, 0.6)",
                       padding: "0.9rem 1rem",
                       borderRadius: "var(--radius-md)",
                       border: "1px solid var(--border-color)",
@@ -501,11 +501,11 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                         display: "flex",
                         gap: "0.2rem",
                         marginBottom: "0.4rem",
-                        color: "#f59e0b",
+                        color: "#e8a33d",
                       }}
                     >
                       {[...Array(rev.rating)].map((_, i) => (
-                        <Star key={i} size={13} fill="#f59e0b" />
+                        <Star key={i} size={13} fill="#e8a33d" />
                       ))}
                     </div>
                     <p
@@ -603,8 +603,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                 let statusLabel = "";
 
                 if (isSelected) {
-                  background =
-                    "linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%)";
+                  background = "var(--orange)";
                   border = "1px solid #818cf8";
                   color = "#ffffff";
                   dotIcon = "✓";
@@ -617,7 +616,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                 } else if (isBlocked) {
                   background = "rgba(245, 158, 11, 0.2)";
                   border = "1px solid rgba(245, 158, 11, 0.6)";
-                  color = "#fbbf24";
+                  color = "#e8a33d";
                   dotIcon = "🟡";
                   statusLabel = "Maint";
                 }
@@ -643,7 +642,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                       color,
                       textDecoration: isBlocked ? "line-through" : "none",
                       boxShadow: isSelected
-                        ? "0 4px 14px rgba(139, 92, 246, 0.45)"
+                        ? "0 4px 14px rgba(255, 77, 36, 0.45)"
                         : "none",
                       transition: "all 0.2s ease",
                     }}
@@ -697,7 +696,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                 style={{
                   fontSize: "0.9rem",
                   fontWeight: 700,
-                  color: "#67e8f9",
+                  color: "#6fc7c1",
                   display: "flex",
                   alignItems: "center",
                   gap: "0.4rem",

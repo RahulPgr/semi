@@ -33,7 +33,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
         position: "sticky",
         top: 0,
         zIndex: 100,
-        background: "rgba(13, 8, 32, 0.82)",
+        background: "rgba(10, 10, 10, 0.82)",
         backdropFilter: "blur(16px)",
         borderBottom: "1px solid var(--border-color)",
       }}
@@ -73,12 +73,12 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               height: "42px",
               borderRadius: "13px",
               background:
-                "linear-gradient(135deg, var(--lime) 0%, #2dd4bf 48%, var(--violet) 100%)",
+                "linear-gradient(135deg, var(--lime) 0%, #3aa6a0 48%, var(--violet) 100%)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#14092e",
-              boxShadow: "0 8px 24px rgba(163, 230, 53, 0.45)",
+              color: "#0a0a0a",
+              boxShadow: "0 8px 24px rgba(255, 77, 36, 0.45)",
             }}
           >
             <Zap size={24} strokeWidth={2.5} />
@@ -251,8 +251,8 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                       width: "9px",
                       height: "9px",
                       borderRadius: "50%",
-                      background: "#c8f542",
-                      border: "2px solid #0b0618",
+                      background: "#ff4d24",
+                      border: "2px solid #0a0a0a",
                     }}
                   />
                 </div>
