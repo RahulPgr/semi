@@ -22,6 +22,10 @@ const API_BASE = configuredApiBase?.replace(/\/+$/, "") || "/api";
 
 const AppContext = createContext(null);
 
+// Registered by AppProvider so any 401 (expired/invalid session) clears
+// the stored session and prompts sign-in instead of failing silently.
+let onUnauthorized = null;
+
 const apiRequest = async (endpoint, options = {}) => {
   const token =
     typeof window !== "undefined"
@@ -54,6 +58,12 @@ const apiRequest = async (endpoint, options = {}) => {
   if (!response.ok) {
     const error = new Error(payload?.message || "Request failed");
     error.status = response.status;
+    const isAuthEndpoint =
+      endpoint.startsWith("/auth/login") ||
+      endpoint.startsWith("/auth/register");
+    if (response.status === 401 && token && !isAuthEndpoint) {
+      onUnauthorized?.();
+    }
     throw error;
   }
   return payload;
@@ -82,6 +92,17 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    onUnauthorized = () => {
+      localStorage.removeItem("quickcourt_token");
+      setCurrentUser(null);
+      showToast("Session expired. Please sign in again.", "error");
+    };
+    return () => {
+      onUnauthorized = null;
+    };
+  }, [showToast]);
 
   const refreshData = useCallback(async (user = null) => {
     const requests = [

@@ -31,6 +31,10 @@ app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader(
+    "Strict-Transport-Security",
+    "max-age=63072000; includeSubDomains; preload",
+  );
+  res.setHeader(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()",
   );
@@ -62,6 +66,11 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "1mb" }));
+// Auth responses carry session tokens: never cache them.
+app.use("/api/auth", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 // Serverless (Vercel) imports the app without calling startServer(), so
 // connect + seed lazily before the first API request. Locally startServer()

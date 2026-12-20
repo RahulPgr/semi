@@ -8,6 +8,7 @@ const {
   hashSessionToken,
   sanitizeUser,
   verifyPassword,
+  verifySessionToken,
 } = require("../utils/security");
 
 const router = express.Router();
@@ -126,7 +127,31 @@ async function loadCurrentUser(req, { required = false } = {}) {
     if (required) throw httpError(401, "Authentication required.");
     return null;
   }
-  const user = await User.findOne({ tokenHash: hashSessionToken(token) });
+  const claims = verifySessionToken(token);
+  let user = null;
+  if (claims) {
+    user =
+      (await User.findOne({ id: claims.sub })) ||
+      (claims.email ? await User.findOne({ email: claims.email }) : null);
+    if (!user) {
+      // The JSON store reset (new serverless instance) and this account
+      // is not in the fresh seed. The signed claims are still proof of
+      // identity, so rebuild the session user from them.
+      user = {
+        id: claims.sub,
+        email: claims.email || "",
+        name: claims.name || "QuickCourt Player",
+        role: claims.role || "User",
+        status: "Active",
+        avatar: defaultAvatars[0],
+        phone: "",
+        favoriteSports: [],
+      };
+    }
+  } else {
+    // Legacy pre-stateless token stored as a hash in the database.
+    user = await User.findOne({ tokenHash: hashSessionToken(token) });
+  }
   if (!user) {
     if (required) throw httpError(401, "Invalid or expired session token.");
     return null;
@@ -137,6 +162,27 @@ async function loadCurrentUser(req, { required = false } = {}) {
   req.sessionToken = token;
   return user;
 }
+
+// Brute-force guard for credential endpoints (per instance; a shared
+// store would be needed for strict global limits in production).
+const authAttempts = new Map();
+const rateLimitAuth = (req, _res, next) => {
+  const key = `${req.ip || "unknown"}:${cleanEmail(bodyOf(req).email) || ""}`;
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const attempts = (authAttempts.get(key) || []).filter(
+    (time) => now - time < windowMs,
+  );
+  if (attempts.length >= 20) {
+    return next(
+      httpError(429, "Too many attempts. Please try again in 15 minutes."),
+    );
+  }
+  attempts.push(now);
+  authAttempts.set(key, attempts);
+  if (authAttempts.size > 5000) authAttempts.clear();
+  return next();
+};
 
 const requireAuth = asyncHandler(async (req, _res, next) => {
   await loadCurrentUser(req, { required: true });
@@ -322,7 +368,7 @@ router.patch(
     }
     const user = await User.findOneAndUpdate(
       { id: req.params.id },
-      { $set: { status, ...(status === "Banned" ? { tokenHash: null } : {}) } },
+      { $set: { status } },
       { new: true },
     );
     res.json(sanitizeUser(user));
@@ -373,6 +419,7 @@ router.patch(
 
 router.post(
   "/auth/login",
+  rateLimitAuth,
   asyncHandler(async (req, res) => {
     const body = bodyOf(req);
     const email = cleanEmail(body.email);
@@ -394,14 +441,15 @@ router.post(
       );
     }
 
-    const token = createSessionToken();
-    const updates = { tokenHash: hashSessionToken(token) };
-    if (!user.passwordHash) updates.passwordHash = hashPassword(password);
-    const updatedUser = await User.findOneAndUpdate(
-      { id: user.id },
-      { $set: updates },
-      { new: true },
-    );
+    const token = createSessionToken(user);
+    let updatedUser = user;
+    if (!user.passwordHash) {
+      updatedUser = await User.findOneAndUpdate(
+        { id: user.id },
+        { $set: { passwordHash: hashPassword(password) } },
+        { new: true },
+      );
+    }
     res.json({
       user: sanitizeUser(updatedUser),
       token,
@@ -412,6 +460,7 @@ router.post(
 
 router.post(
   "/auth/register",
+  rateLimitAuth,
   asyncHandler(async (req, res) => {
     const body = bodyOf(req);
     const name = cleanString(body.name, { max: 100, required: true });
@@ -429,7 +478,6 @@ router.post(
     }
 
     const userId = makeId("u");
-    const token = createSessionToken();
     const avatar =
       cleanUrl(body.avatar) ||
       defaultAvatars[crypto.randomInt(defaultAvatars.length)];
@@ -445,12 +493,11 @@ router.post(
       favoriteSports: cleanStringArray(body.favoriteSports).filter((sport) =>
         SPORTS.includes(sport),
       ),
-      tokenHash: hashSessionToken(token),
       createdAt: new Date().toISOString(),
     });
     res.status(201).json({
       user: sanitizeUser(newUser),
-      token,
+      token: createSessionToken(newUser),
       message: "Registration successful",
     });
   }),
@@ -459,8 +506,10 @@ router.post(
 router.post(
   "/auth/logout",
   asyncHandler(async (req, res) => {
+    // Stateless tokens cannot be revoked server-side; the client
+    // discards its copy. Clear any legacy stored token hash if present.
     const token = getBearerToken(req);
-    if (token) {
+    if (token && !verifySessionToken(token)) {
       const user = await User.findOne({ tokenHash: hashSessionToken(token) });
       if (user) {
         await User.findOneAndUpdate(
