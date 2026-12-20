@@ -4,14 +4,10 @@ import {
   Calendar,
   Clock,
   User,
-  CheckCircle2,
   Search,
-  DollarSign,
   Users,
   Share2,
   Store,
-  Sparkles,
-  TrendingUp,
 } from "lucide-react";
 
 export const OwnerBookings = () => {
@@ -23,19 +19,13 @@ export const OwnerBookings = () => {
 
   const ownerVenueIds = venues
     .filter(
-      (v) =>
-        v.ownerId === currentUser?.id ||
-        v.ownerId === "u2" ||
-        currentUser?.role === "Admin" ||
-        currentUser?.role === "Facility Owner",
+      (venue) =>
+        currentUser?.role === "Admin" || venue.ownerId === currentUser?.id,
     )
-    .map((v) => v.id);
+    .map((venue) => venue.id);
 
-  const ownerBookingsList = bookings.filter(
-    (b) =>
-      ownerVenueIds.includes(b.venueId) ||
-      currentUser?.role === "Admin" ||
-      currentUser?.role === "Facility Owner",
+  const ownerBookingsList = bookings.filter((booking) =>
+    ownerVenueIds.includes(booking.venueId),
   );
 
   // Statistics
@@ -129,8 +119,8 @@ export const OwnerBookings = () => {
             marginTop: "0.3rem",
           }}
         >
-          Real-time reservation ledger for your sports arenas, courts, and
-          matchmaking slots.
+          Reservation ledger for your sports arenas, courts, and matchmaking
+          slots.
         </p>
       </div>
 
@@ -432,7 +422,7 @@ export const OwnerBookings = () => {
                 style={{
                   padding: "1.4rem 1.6rem",
                   display: "flex",
-                  justify: "space-between",
+                  justifyContent: "space-between",
                   alignItems: "center",
                   flexWrap: "wrap",
                   gap: "1.4rem",
@@ -457,7 +447,7 @@ export const OwnerBookings = () => {
                       color: "var(--accent-secondary)",
                       display: "flex",
                       alignItems: "center",
-                      justify: "center",
+                      justifyContent: "center",
                     }}
                   >
                     <User size={24} />

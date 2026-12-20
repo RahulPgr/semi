@@ -1,53 +1,95 @@
-// Helper utility providing zero-dependency inline SVG Data URIs for Cricket, Football, Pickleball, Badminton, and Kabaddi sports venues & avatars
-
-const encodeSVG = (svgString) =>
-  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString.trim())}`;
-
-export const defaultVenueSVGs = {
-  Cricket: encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#0f172a"/><rect x="40" y="40" width="720" height="420" fill="#0284c7" rx="20"/><rect x="300" y="80" width="200" height="340" fill="#eab308" rx="8"/><rect x="390" y="100" width="20" height="40" fill="#ffffff"/><text x="400" y="250" font-family="sans-serif" font-size="32" font-weight="bold" fill="#ffffff" text-anchor="middle">CRICKET BOX &amp; NETS</text></svg>`,
-  ),
-
-  Football: encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#090d16"/><rect x="40" y="40" width="720" height="420" fill="#047857" rx="20"/><rect x="60" y="60" width="680" height="380" fill="none" stroke="#ffffff" stroke-width="4"/><line x1="400" y1="60" x2="400" y2="440" stroke="#ffffff" stroke-width="4"/><circle cx="400" cy="250" r="60" fill="none" stroke="#ffffff" stroke-width="4"/><circle cx="400" cy="250" r="6" fill="#ffffff"/><text x="400" y="220" font-family="sans-serif" font-size="32" font-weight="bold" fill="#ffffff" text-anchor="middle">FOOTBALL TURF PITCH</text></svg>`,
-  ),
-
-  Pickleball: encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#0f172a"/><rect x="40" y="40" width="720" height="420" fill="#0891b2" rx="20"/><rect x="100" y="80" width="600" height="340" fill="#06b6d4" rx="10"/><rect x="100" y="80" width="600" height="340" fill="none" stroke="#ffffff" stroke-width="4"/><line x1="400" y1="80" x2="400" y2="420" stroke="#f59e0b" stroke-width="8"/><rect x="300" y="80" width="200" height="340" fill="rgba(255,255,255,0.15)"/><text x="400" y="250" font-family="sans-serif" font-size="32" font-weight="bold" fill="#ffffff" text-anchor="middle">PICKLEBALL PRO COURT</text></svg>`,
-  ),
-
-  Badminton: encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#0f172a"/><rect x="50" y="50" width="700" height="400" fill="#064e3b" rx="20"/><rect x="70" y="70" width="660" height="360" fill="none" stroke="#34d399" stroke-width="4"/><line x1="400" y1="70" x2="400" y2="430" stroke="#34d399" stroke-width="6"/><line x1="70" y1="250" x2="730" y2="250" stroke="#34d399" stroke-width="2"/><text x="400" y="240" font-family="sans-serif" font-size="32" font-weight="bold" fill="#ffffff" text-anchor="middle">BADMINTON COURT</text></svg>`,
-  ),
-
-  Kabaddi: encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#0f172a"/><rect x="40" y="40" width="720" height="420" fill="#ea580c" rx="20"/><rect x="70" y="70" width="660" height="360" fill="none" stroke="#fef08a" stroke-width="5"/><line x1="400" y1="70" x2="400" y2="430" stroke="#ffffff" stroke-width="8"/><line x1="260" y1="70" x2="260" y2="430" stroke="#fef08a" stroke-width="3" stroke-dasharray="6,6"/><line x1="540" y1="70" x2="540" y2="430" stroke="#fef08a" stroke-width="3" stroke-dasharray="6,6"/><text x="400" y="240" font-family="sans-serif" font-size="32" font-weight="bold" fill="#ffffff" text-anchor="middle">KABADDI MAT ARENA</text></svg>`,
-  ),
+export const venueImages = {
+  Cricket:
+    "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&h=800&q=82",
+  Football:
+    "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=1200&h=800&q=82",
+  Pickleball:
+    "https://images.pexels.com/photos/32975182/pexels-photo-32975182/free-photo-of-woman-playing-pickleball-in-indoor-court.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  Badminton:
+    "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&h=800&q=82",
+  Kabaddi:
+    "https://images.pexels.com/photos/10347115/pexels-photo-10347115.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  Arena:
+    "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=800&q=82",
 };
+
+export const venueGalleries = {
+  Cricket: [
+    venueImages.Cricket,
+    "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=800&q=82",
+  ],
+  Football: [
+    venueImages.Football,
+    "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&h=800&q=82",
+  ],
+  Pickleball: [
+    venueImages.Pickleball,
+    "https://images.pexels.com/photos/15390858/pexels-photo-15390858/free-photo-of-a-pickleball-court.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  ],
+  Badminton: [
+    venueImages.Badminton,
+    "https://images.pexels.com/photos/8007093/pexels-photo-8007093.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  ],
+  Kabaddi: [
+    venueImages.Kabaddi,
+    "https://images.pexels.com/photos/747835/pexels-photo-747835.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  ],
+};
+
+// Backwards-compatible name used by older components.
+export const defaultVenueSVGs = venueImages;
 
 export const defaultAvatars = [
-  encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="75" fill="#6366f1"/><circle cx="75" cy="55" r="30" fill="#ffffff"/><path d="M25 130 C25 100 50 90 75 90 C100 90 125 100 125 130 Z" fill="#ffffff"/></svg>`,
-  ),
-  encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="75" fill="#10b981"/><circle cx="75" cy="55" r="30" fill="#ffffff"/><path d="M25 130 C25 100 50 90 75 90 C100 90 125 100 125 130 Z" fill="#ffffff"/></svg>`,
-  ),
-  encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="75" fill="#06b6d4"/><circle cx="75" cy="55" r="30" fill="#ffffff"/><path d="M25 130 C25 100 50 90 75 90 C100 90 125 100 125 130 Z" fill="#ffffff"/></svg>`,
-  ),
-  encodeSVG(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="75" fill="#ea580c"/><circle cx="75" cy="55" r="30" fill="#ffffff"/><path d="M25 130 C25 100 50 90 75 90 C100 90 125 100 125 130 Z" fill="#ffffff"/></svg>`,
-  ),
+  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&h=240&q=82",
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=240&h=240&q=82",
+  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&h=240&q=82",
+  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&h=240&q=82",
 ];
 
-export const handleImageError = (e, sportCategory = "Badminton") => {
-  e.target.onerror = null;
-  const categoryStr = (sportCategory || "").toString().toLowerCase();
-  const key =
-    Object.keys(defaultVenueSVGs).find(
-      (k) =>
-        categoryStr.includes(k.toLowerCase()) ||
-        k.toLowerCase().includes(categoryStr),
-    ) || "Badminton";
-  e.target.src = defaultVenueSVGs[key];
+const fallbackPalettes = {
+  Cricket: ["#0b3b5f", "#0ea5e9", "CRICKET"],
+  Football: ["#052e24", "#10b981", "FOOTBALL"],
+  Pickleball: ["#172554", "#38bdf8", "PICKLEBALL"],
+  Badminton: ["#12332b", "#2dd4bf", "BADMINTON"],
+  Kabaddi: ["#431407", "#fb923c", "KABADDI"],
+  Arena: ["#111827", "#6366f1", "QUICKCOURT"],
 };
+
+export function fallbackImage(sport = "Arena") {
+  const [background, accent, label] =
+    fallbackPalettes[sport] || fallbackPalettes.Arena;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${background}"/><stop offset="1" stop-color="#070b14"/></linearGradient></defs>
+    <rect width="1200" height="800" fill="url(#g)"/>
+    <rect x="90" y="90" width="1020" height="620" rx="36" fill="none" stroke="${accent}" stroke-width="8" opacity="0.9"/>
+    <line x1="600" y1="90" x2="600" y2="710" stroke="#ffffff" stroke-width="6" opacity="0.75"/>
+    <circle cx="600" cy="400" r="118" fill="none" stroke="#ffffff" stroke-width="6" opacity="0.75"/>
+    <circle cx="600" cy="400" r="14" fill="${accent}"/>
+    <text x="600" y="382" font-family="Arial, sans-serif" font-size="58" font-weight="800" letter-spacing="8" fill="#ffffff" text-anchor="middle">${label}</text>
+    <text x="600" y="448" font-family="Arial, sans-serif" font-size="28" letter-spacing="4" fill="#dbeafe" text-anchor="middle">QUICKCOURT ARENA</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+export function avatarFallback(name = "QuickCourt player") {
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || "QC";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>
+    <rect width="240" height="240" rx="120" fill="url(#g)"/>
+    <text x="120" y="142" font-family="Arial, sans-serif" font-size="76" font-weight="800" fill="#ffffff" text-anchor="middle">${initials}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+export function handleImageError(event, sport = "Arena") {
+  const image = event.currentTarget;
+  if (image.dataset.fallbackApplied === "true") return;
+  image.dataset.fallbackApplied = "true";
+  image.src = fallbackImage(sport);
+}

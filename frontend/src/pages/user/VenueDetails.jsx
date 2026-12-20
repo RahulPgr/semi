@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
-import { handleImageError } from "../../utils/imageUtils";
 import {
   MapPin,
   Star,
@@ -13,7 +13,6 @@ import {
   Trash2,
   ArrowLeft,
   X,
-  AlertTriangle,
 } from "lucide-react";
 
 export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
@@ -27,15 +26,25 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
     currentUser,
   } = useApp();
 
-  const venue = venues.find((v) => v.id === venueId);
-  const venueCourts = courts.filter((c) => c.venueId === venueId);
+  const [selectedCourtId, setSelectedCourtId] = useState("");
+  const [selectedDate, setSelectedDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+  const [selectedSlot, setSelectedSlot] = useState("18:00 - 19:00");
+  const [activePhotoModalIndex, setActivePhotoModalIndex] = useState(null);
+  const [isSplitPayEnabled, setIsSplitPayEnabled] = useState(false);
+  const [teammates, setTeammates] = useState([]);
+  const [newEmail, setNewEmail] = useState("");
+
+  const venue = venues.find((item) => item.id === venueId);
+  const venueCourts = courts.filter((court) => court.venueId === venueId);
   const effectiveCourts =
     venueCourts.length > 0
       ? venueCourts
       : [
           {
             id: `c_${venueId}_1`,
-            venueId: venueId,
+            venueId,
             name: `${venue?.sports?.[0] || "Main"} Court 1`,
             sport: venue?.sports?.[0] || "Sports",
             pricePerHour: venue?.startingPrice || 35,
@@ -44,12 +53,48 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             blockedSlots: [],
           },
         ];
+  const activeCourt =
+    effectiveCourts.find((court) => court.id === selectedCourtId) ||
+    effectiveCourts[0];
+  const pricePerHour = Number(
+    activeCourt?.pricePerHour ?? venue?.startingPrice ?? 30,
+  );
+  const timeSlots = [
+    "06:00 - 07:00",
+    "07:00 - 08:00",
+    "08:00 - 09:00",
+    "17:00 - 18:00",
+    "18:00 - 19:00",
+    "19:00 - 20:00",
+    "20:00 - 21:00",
+    "21:00 - 22:00",
+  ];
+  const bookedSlots = bookings
+    .filter(
+      (booking) =>
+        booking.venueId === venueId &&
+        booking.courtName === (activeCourt?.name || "") &&
+        booking.date === selectedDate &&
+        booking.status !== "Cancelled",
+    )
+    .map((booking) => booking.timeSlot);
+  const unavailableSlots = new Set([
+    ...bookedSlots,
+    ...(activeCourt?.blockedSlots || []),
+  ]);
+  const effectiveSelectedSlot = unavailableSlots.has(selectedSlot)
+    ? timeSlots.find((slot) => !unavailableSlots.has(slot)) || ""
+    : selectedSlot;
 
   if (!venue) {
     return (
       <div
         className="container animate-fade"
-        style={{ paddingTop: "4rem", paddingBottom: "4rem", textAlign: "center" }}
+        style={{
+          paddingTop: "4rem",
+          paddingBottom: "4rem",
+          textAlign: "center",
+        }}
       >
         <div
           className="glass-panel"
@@ -65,9 +110,11 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               marginBottom: "1.5rem",
             }}
           >
-            The venue you are attempting to view is not currently listed or has been modified.
+            The venue you are attempting to view is not currently listed or has
+            been modified.
           </p>
           <button
+            type="button"
             onClick={onBack}
             className="btn btn-primary"
             style={{ padding: "0.75rem 1.5rem", fontWeight: 700 }}
@@ -75,97 +122,6 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             Return to Venues Directory
           </button>
         </div>
-      </div>
-    );
-  }
-
-  const [selectedCourtId, setSelectedCourtId] = useState(
-    effectiveCourts[0]?.id || "",
-  );
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
-  const [selectedSlot, setSelectedSlot] = useState("18:00 - 19:00");
-
-  // Interactive Photo Modal Lightbox state
-  const [activePhotoModalIndex, setActivePhotoModalIndex] = useState(null);
-
-  // Split-Pay state
-  const [isSplitPayEnabled, setIsSplitPayEnabled] = useState(false);
-  const [teammates, setTeammates] = useState([]);
-  const [newEmail, setNewEmail] = useState("");
-
-  // Keep selected court synchronized
-  useEffect(() => {
-    if (effectiveCourts.length > 0) {
-      const isValid = effectiveCourts.some((c) => c.id === selectedCourtId);
-      if (!isValid) {
-        setSelectedCourtId(effectiveCourts[0].id);
-      }
-    }
-  }, [venueId, courts]);
-
-  const activeCourt =
-    effectiveCourts.find((c) => c.id === selectedCourtId) || effectiveCourts[0];
-  const pricePerHour = activeCourt
-    ? activeCourt.pricePerHour
-    : venue?.startingPrice || 30;
-
-  const timeSlots = [
-    "06:00 - 07:00",
-    "07:00 - 08:00",
-    "08:00 - 09:00",
-    "17:00 - 18:00",
-    "18:00 - 19:00",
-    "19:00 - 20:00",
-    "20:00 - 21:00",
-    "21:00 - 22:00",
-  ];
-
-  // Compute already booked slots for this venue, court, and date
-  const bookedSlots = bookings
-    .filter(
-      (b) =>
-        b.venueId === venueId &&
-        b.courtName === (activeCourt?.name || "") &&
-        b.date === selectedDate &&
-        b.status !== "Cancelled",
-    )
-    .map((b) => b.timeSlot);
-
-  // Auto-select first available slot if current selected slot is booked or blocked
-  useEffect(() => {
-    const isCurrentUnavailable =
-      !selectedSlot ||
-      activeCourt?.blockedSlots?.includes(selectedSlot) ||
-      bookedSlots.includes(selectedSlot);
-
-    if (isCurrentUnavailable) {
-      const firstAvailable = timeSlots.find(
-        (s) =>
-          !activeCourt?.blockedSlots?.includes(s) && !bookedSlots.includes(s),
-      );
-      if (firstAvailable) {
-        setSelectedSlot(firstAvailable);
-      }
-    }
-  }, [selectedCourtId, selectedDate, bookings]);
-
-  if (!venue) {
-    return (
-      <div
-        className="container"
-        style={{ paddingTop: "4rem", textAlign: "center" }}
-      >
-        <h3>Venue not found</h3>
-        <button
-          type="button"
-          onClick={onBack}
-          className="btn btn-secondary"
-          style={{ marginTop: "1rem" }}
-        >
-          <ArrowLeft size={16} /> Go Back to Venues
-        </button>
       </div>
     );
   }
@@ -190,12 +146,12 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
       return;
     }
 
-    if (!selectedSlot) {
+    if (!effectiveSelectedSlot) {
       showToast("Please select an available time slot.", "error");
       return;
     }
 
-    if (bookedSlots.includes(selectedSlot)) {
+    if (bookedSlots.includes(effectiveSelectedSlot)) {
       showToast(
         "This time slot has already been acquired by another user. Please choose a different slot.",
         "error",
@@ -210,7 +166,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
         courtName: activeCourt ? activeCourt.name : "Court 1",
         sport: activeCourt ? activeCourt.sport : venue.sports[0],
         date: selectedDate,
-        timeSlot: selectedSlot,
+        timeSlot: effectiveSelectedSlot,
         totalPrice: pricePerHour,
         splitPay: isSplitPayEnabled,
         splitEmails: isSplitPayEnabled ? teammates : [],
@@ -356,22 +312,38 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               }}
             >
               {(venue.photos || [venue.image]).map((p, idx) => (
-                <img
+                <button
                   key={idx}
-                  src={p}
-                  alt={`venue photo ${idx}`}
-                  onError={(e) => handleImageError(e, venue.sports?.[0])}
+                  type="button"
+                  className="venue-photo-button"
+                  aria-label={`Enlarge ${venue.name} photo ${idx + 1}`}
                   onClick={() => setActivePhotoModalIndex(idx)}
                   style={{
-                    width: "100%",
-                    height: "140px",
-                    objectFit: "cover",
+                    padding: 0,
+                    border: 0,
                     borderRadius: "var(--radius-md)",
-                    cursor: "pointer",
-                    transition: "transform 0.2s ease",
-                    background: "#0f172a",
+                    background: "transparent",
+                    cursor: "zoom-in",
+                    overflow: "hidden",
                   }}
-                />
+                >
+                  <SafeImage
+                    src={p}
+                    alt={`${venue.name} photo ${idx + 1}`}
+                    fallbackSport={venue.sports?.[0]}
+                    loading="eager"
+                    style={{
+                      width: "100%",
+                      height: "140px",
+                      display: "block",
+                      objectFit: "cover",
+                      borderRadius: "var(--radius-md)",
+                      cursor: "pointer",
+                      transition: "transform 0.2s ease",
+                      background: "#0f172a",
+                    }}
+                  />
+                </button>
               ))}
             </div>
           </div>
@@ -574,7 +546,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             <label className="form-label">Select Court</label>
             <select
               className="form-select"
-              value={selectedCourtId}
+              value={activeCourt?.id || ""}
               onChange={(e) => setSelectedCourtId(e.target.value)}
             >
               {effectiveCourts.map((c) => (
@@ -621,7 +593,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               {timeSlots.map((slot) => {
                 const isBlocked = activeCourt?.blockedSlots?.includes(slot);
                 const isBooked = bookedSlots.includes(slot);
-                const isSelected = selectedSlot === slot;
+                const isSelected = effectiveSelectedSlot === slot;
                 const isDisabled = isBlocked || isBooked;
 
                 let background = "rgba(34, 197, 94, 0.08)";
@@ -659,7 +631,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      justify: "space-between",
+                      justifyContent: "space-between",
                       fontSize: "0.78rem",
                       fontWeight: 600,
                       padding: "0.6rem 0.75rem",
@@ -731,7 +703,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                   gap: "0.4rem",
                 }}
               >
-                <Share2 size={16} /> Enable Split-Pay Checkout
+                <Share2 size={16} /> Track Split-Pay Shares
               </span>
               <input
                 type="checkbox"
@@ -860,7 +832,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               fontWeight: 700,
             }}
           >
-            <CreditCard size={18} /> Confirm & Simulate Payment
+            <CreditCard size={18} /> Confirm Booking
           </button>
         </div>
       </div>
@@ -887,10 +859,12 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               <X size={28} />
             </button>
 
-            <img
+            <SafeImage
               src={venue.photos[activePhotoModalIndex]}
-              alt="fullscreen venue photo"
-              onError={(e) => handleImageError(e, venue.sports[0])}
+              alt={`${venue.name} enlarged photo`}
+              fallbackSport={venue.sports?.[0]}
+              loading="eager"
+              loading="eager"
               style={{
                 width: "100%",
                 maxHeight: "75vh",

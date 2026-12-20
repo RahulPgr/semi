@@ -1,12 +1,13 @@
 import React, { useState } from "react";
+import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
-import { User, Mail, Phone, Shield, Trophy, Save } from "lucide-react";
+import { Save } from "lucide-react";
 
 export const UserProfile = () => {
   const { currentUser, updateUserProfile } = useApp();
 
   const [name, setName] = useState(currentUser?.name || "");
-  const [email, setEmail] = useState(currentUser?.email || "");
+  const [email] = useState(currentUser?.email || "");
   const [phone, setPhone] = useState(currentUser?.phone || "+1 555-0192");
   const [favoriteSports, setFavoriteSports] = useState(
     currentUser?.favoriteSports || ["Badminton"],
@@ -30,7 +31,6 @@ export const UserProfile = () => {
     e.preventDefault();
     updateUserProfile({
       name,
-      email,
       phone,
       favoriteSports,
     });
@@ -52,9 +52,11 @@ export const UserProfile = () => {
             marginBottom: "2rem",
           }}
         >
-          <img
+          <SafeImage
             src={currentUser.avatar}
             alt={currentUser.name}
+            fallbackName={currentUser.name}
+            loading="eager"
             style={{
               width: "72px",
               height: "72px",
@@ -80,9 +82,13 @@ export const UserProfile = () => {
 
         <form onSubmit={handleSave}>
           <div className="form-group">
-            <label className="form-label">Full Name</label>
+            <label className="form-label" htmlFor="profile-name">
+              Full Name
+            </label>
             <input
               type="text"
+              id="profile-name"
+              autoComplete="name"
               className="form-input"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -92,20 +98,33 @@ export const UserProfile = () => {
 
           <div className="grid-2">
             <div className="form-group">
-              <label className="form-label">Email Address</label>
+              <label className="form-label" htmlFor="profile-email">
+                Email Address
+              </label>
               <input
                 type="email"
+                id="profile-email"
                 className="form-input"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                readOnly
+                aria-describedby="profile-email-note"
               />
+              <span
+                id="profile-email-note"
+                style={{ fontSize: "0.78rem", color: "var(--text-subtle)" }}
+              >
+                Email is your sign-in identity and cannot be changed here.
+              </span>
             </div>
 
             <div className="form-group">
-              <label className="form-label">Phone Number</label>
+              <label className="form-label" htmlFor="profile-phone">
+                Phone Number
+              </label>
               <input
-                type="text"
+                type="tel"
+                id="profile-phone"
+                autoComplete="tel"
                 className="form-input"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}

@@ -18,8 +18,10 @@ export const SimpleBarChart = ({
 
   return (
     <div
+      className="chart-card"
       style={{
-        background: "rgba(19, 27, 41, 0.5)",
+        background:
+          "linear-gradient(150deg, rgba(18, 38, 61, 0.94), rgba(9, 24, 41, 0.94))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -45,7 +47,7 @@ export const SimpleBarChart = ({
       >
         {data.map((item, idx) => {
           const val = Number(item[yKey]) || 0;
-          const pct = Math.max(8, (val / maxVal) * 100);
+          const pct = val > 0 ? Math.max(4, (val / maxVal) * 100) : 0;
           const isHovered = hoveredIdx === idx;
 
           return (
@@ -139,8 +141,10 @@ export const SportsPopularityChart = ({ data }) => {
 
   return (
     <div
+      className="chart-card"
       style={{
-        background: "rgba(19, 27, 41, 0.5)",
+        background:
+          "linear-gradient(150deg, rgba(18, 38, 61, 0.94), rgba(9, 24, 41, 0.94))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -178,7 +182,7 @@ export const SportsPopularityChart = ({ data }) => {
             >
               <div
                 style={{
-                  width: `${sport.percentage}%`,
+                  width: `${Math.min(100, Math.max(0, sport.percentage))}%`,
                   height: "100%",
                   background:
                     idx === 0
@@ -206,8 +210,10 @@ export const PeakHoursHeatmap = ({ data }) => {
 
   return (
     <div
+      className="chart-card"
       style={{
-        background: "rgba(19, 27, 41, 0.5)",
+        background:
+          "linear-gradient(150deg, rgba(18, 38, 61, 0.94), rgba(9, 24, 41, 0.94))",
         padding: "1.2rem",
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--border-color)",
@@ -225,7 +231,7 @@ export const PeakHoursHeatmap = ({ data }) => {
           marginBottom: "1rem",
         }}
       >
-        Occupancy percentage by time window
+        Share of recorded bookings by time window
       </p>
 
       <div

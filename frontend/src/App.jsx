@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Navbar } from "./components/Navbar";
 import { Footer } from "./components/Footer";
-import { OTPModal } from "./components/OTPModal";
 import { SplitPayModal } from "./components/SplitPayModal";
 import { CreateMatchModal } from "./components/CreateMatchModal";
 import { ShieldAlert, Lock, ArrowLeft } from "lucide-react";
@@ -68,22 +67,17 @@ const AppContent = () => {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  // Sync initial tab state when authentication user profile is loaded
-  useEffect(() => {
-    if (!currentUser) return;
-
-    if (
-      currentUser.role === "Facility Owner" &&
-      (activeTab === "home" || activeTab === "auth")
-    ) {
-      setActiveTab("owner-dashboard");
-    } else if (
-      currentUser.role === "Admin" &&
-      (activeTab === "home" || activeTab === "auth")
-    ) {
-      setActiveTab("admin-dashboard");
+  const previousUserIdRef = useRef(null);
+  if (previousUserIdRef.current !== (currentUser?.id || null)) {
+    previousUserIdRef.current = currentUser?.id || null;
+    if (currentUser && (activeTab === "home" || activeTab === "auth")) {
+      if (currentUser.role === "Facility Owner") {
+        setActiveTab("owner-dashboard");
+      } else if (currentUser.role === "Admin") {
+        setActiveTab("admin-dashboard");
+      }
     }
-  }, [currentUser?.id]);
+  }
 
   const handleSelectVenue = (venueId) => {
     updateTab("venue-detail", venueId);
@@ -145,6 +139,7 @@ const AppContent = () => {
               and user settings.
             </p>
             <button
+              type="button"
               onClick={() => updateTab("auth")}
               className="btn btn-primary"
               style={{ width: "100%", padding: "0.75rem", fontWeight: 700 }}
@@ -193,6 +188,7 @@ const AppContent = () => {
               Owners and Administrators.
             </p>
             <button
+              type="button"
               onClick={() => updateTab("home")}
               className="btn btn-secondary"
               style={{
@@ -243,6 +239,7 @@ const AppContent = () => {
               This section requires System Administrator permissions.
             </p>
             <button
+              type="button"
               onClick={() => updateTab("home")}
               className="btn btn-secondary"
               style={{
@@ -321,7 +318,7 @@ const AppContent = () => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "var(--bg-dark)",
+          background: "var(--bg-main)",
         }}
       >
         <div style={{ textAlign: "center", color: "var(--text-muted)" }}>
@@ -349,6 +346,8 @@ const AppContent = () => {
       {/* Toast Notification Banner */}
       {toastMessage && (
         <div
+          role="status"
+          aria-live="polite"
           style={{
             position: "fixed",
             bottom: "2rem",
@@ -356,11 +355,11 @@ const AppContent = () => {
             zIndex: 2000,
             background:
               toastMessage.type === "error"
-                ? "#ef4444"
+                ? "#b91c1c"
                 : toastMessage.type === "info"
-                  ? "#06b6d4"
-                  : "#10b981",
-            color: "#000",
+                  ? "#0369a1"
+                  : "#047857",
+            color: "#ffffff",
             fontWeight: 700,
             fontSize: "0.9rem",
             padding: "0.85rem 1.4rem",
@@ -383,7 +382,6 @@ const AppContent = () => {
       <main style={{ flex: 1 }}>{renderProtectedContent()}</main>
 
       {/* Global Modals */}
-      <OTPModal />
       <SplitPayModal />
       <CreateMatchModal />
 
@@ -423,7 +421,7 @@ class ErrorBoundary extends React.Component {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "var(--bg-dark)",
+            background: "var(--bg-main)",
             padding: "2rem",
             color: "#fff",
             textAlign: "center",
@@ -440,6 +438,7 @@ class ErrorBoundary extends React.Component {
               Click below to return to the application home screen.
             </p>
             <button
+              type="button"
               onClick={this.handleReset}
               className="btn btn-primary"
               style={{ width: "100%", padding: "0.8rem", fontWeight: 700 }}

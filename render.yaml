@@ -1,17 +1,19 @@
 services:
   - type: web
-    name: quickcourt-api
+    name: quickcourt
     env: node
     plan: free
     region: oregon
-    buildCommand: npm install && npm --prefix frontend install && npm --prefix backend install && npm run build
+    buildCommand: npm ci && npm --prefix frontend ci && npm --prefix backend ci --omit=dev && npm run build
     startCommand: node backend/server.js
+    healthCheckPath: /api/health
     envVars:
+      - key: NODE_VERSION
+        value: 22
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 10000
+      # Render provides PORT automatically; do not hard-code it here.
+      # Same-origin production requests do not need CLIENT_ORIGIN. Set it only
+      # when a separately hosted frontend must call this API.
       - key: CLIENT_ORIGIN
-        value: https://your-frontend-domain.com
-      - key: MONGODB_URI
         sync: false

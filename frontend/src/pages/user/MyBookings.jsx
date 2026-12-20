@@ -3,21 +3,22 @@ import { useApp } from "../../context/AppContext";
 import {
   Calendar,
   Clock,
-  MapPin,
   Share2,
   Users,
   Search,
   CheckCircle2,
-  XCircle,
   DollarSign,
-  Trophy,
-  Filter,
   Sparkles,
 } from "lucide-react";
 
 export const MyBookings = () => {
-  const { bookings, currentUser, cancelBooking, setActiveSplitModalBooking } =
-    useApp();
+  const {
+    bookings,
+    openMatches,
+    currentUser,
+    cancelBooking,
+    setActiveSplitModalBooking,
+  } = useApp();
   const [filterType, setFilterType] = useState("All");
   const [filterSport, setFilterSport] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
@@ -35,12 +36,39 @@ export const MyBookings = () => {
       ),
   );
 
+  const soloMatchEntries = openMatches
+    .filter(
+      (match) =>
+        match.hostId === currentUser?.id ||
+        match.participants?.some((player) => player.userId === currentUser?.id),
+    )
+    .map((match) => ({
+      id: `solo-${match.id}`,
+      venueId: match.venueId,
+      venueName: match.venueName,
+      courtName: match.courtName,
+      sport: match.sport,
+      date: match.date,
+      timeSlot: match.timeSlot,
+      totalPrice: Number(match.perPlayerPrice || 0),
+      status: match.status || "Open",
+      bookingCategory: "Solo",
+      isSoloMatch: true,
+      isSplitPay: false,
+      splitPlayers: [],
+    }));
+  const allUserEntries = [...userBookings, ...soloMatchEntries].sort((a, b) =>
+    `${b.date || ""} ${b.timeSlot || ""}`.localeCompare(
+      `${a.date || ""} ${a.timeSlot || ""}`,
+    ),
+  );
+
   // Compute Summary Statistics
-  const totalBookingsCount = userBookings.length;
-  const confirmedCount = userBookings.filter(
+  const totalBookingsCount = allUserEntries.length;
+  const confirmedCount = allUserEntries.filter(
     (b) => b.status === "Confirmed",
   ).length;
-  const soloMatchesCount = userBookings.filter(
+  const soloMatchesCount = allUserEntries.filter(
     (b) =>
       b.isSoloMatch ||
       b.bookingCategory === "Solo" ||
@@ -53,7 +81,7 @@ export const MyBookings = () => {
     .reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0);
 
   // Filter Bookings
-  const filteredBookings = userBookings.filter((b) => {
+  const filteredBookings = allUserEntries.filter((b) => {
     // 1. Type filter
     const isSolo = Boolean(
       b.isSoloMatch ||
@@ -155,7 +183,7 @@ export const MyBookings = () => {
               color: "var(--accent-primary)",
               display: "flex",
               alignItems: "center",
-              justify: "center",
+              justifyContent: "center",
             }}
           >
             <Calendar size={22} />
@@ -196,7 +224,7 @@ export const MyBookings = () => {
               color: "var(--accent-emerald)",
               display: "flex",
               alignItems: "center",
-              justify: "center",
+              justifyContent: "center",
             }}
           >
             <CheckCircle2 size={22} />
@@ -237,7 +265,7 @@ export const MyBookings = () => {
               color: "var(--accent-cyan)",
               display: "flex",
               alignItems: "center",
-              justify: "center",
+              justifyContent: "center",
             }}
           >
             <Users size={22} />
@@ -278,7 +306,7 @@ export const MyBookings = () => {
               color: "var(--accent-warning)",
               display: "flex",
               alignItems: "center",
-              justify: "center",
+              justifyContent: "center",
             }}
           >
             <DollarSign size={22} />
@@ -527,7 +555,7 @@ export const MyBookings = () => {
                 style={{
                   padding: "1.5rem",
                   display: "flex",
-                  justify: "space-between",
+                  justifyContent: "space-between",
                   alignItems: "center",
                   flexWrap: "wrap",
                   gap: "1.5rem",
@@ -552,7 +580,7 @@ export const MyBookings = () => {
                       border: `1px solid rgba(${isSolo ? "6, 182, 212" : booking.isSplitPay ? "168, 85, 247" : "16, 185, 129"}, 0.3)`,
                       display: "flex",
                       alignItems: "center",
-                      justify: "center",
+                      justifyContent: "center",
                       fontSize: "1.7rem",
                     }}
                   >

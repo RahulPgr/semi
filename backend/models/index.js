@@ -1,8 +1,11 @@
 const fs = require("fs");
 const path = require("path");
 const { defaultAvatars, seedData } = require("../data/seedData");
+const { hashPassword, isPasswordHash } = require("../utils/security");
 
-const DATA_FILE = path.resolve(__dirname, "..", "data", "db.json");
+const DATA_FILE = process.env.QUICKCOURT_DATA_FILE
+  ? path.resolve(process.env.QUICKCOURT_DATA_FILE)
+  : path.resolve(__dirname, "..", "data", "db.json");
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -15,6 +18,38 @@ const collectionOrder = [
   "users",
 ];
 
+let memoryStore = null;
+
+const saveFileAtomic = (data) => {
+  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+  const temporaryFile = `${DATA_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(temporaryFile, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  fs.renameSync(temporaryFile, DATA_FILE);
+};
+
+const migrateUserSecrets = (users) => {
+  let changed = false;
+  for (const user of users) {
+    if (user.password && !user.passwordHash) {
+      user.passwordHash = isPasswordHash(user.password)
+        ? user.password
+        : hashPassword(user.password);
+      changed = true;
+    }
+    if (Object.prototype.hasOwnProperty.call(user, "password")) {
+      delete user.password;
+      changed = true;
+    }
+    // Raw legacy session tokens are deliberately invalidated. New sessions
+    // store only a SHA-256 hash of a cryptographically random token.
+    if (Object.prototype.hasOwnProperty.call(user, "token")) {
+      delete user.token;
+      changed = true;
+    }
+  }
+  return changed;
+};
+
 const ensureFileExists = () => {
   let fileData = null;
   try {
@@ -22,80 +57,44 @@ const ensureFileExists = () => {
       const raw = fs.readFileSync(DATA_FILE, "utf8").trim();
       fileData = raw ? JSON.parse(raw) : null;
     }
-  } catch (err) {
-    console.warn("Corrupted or empty db.json detected. Re-initializing database data.");
+  } catch {
+    console.warn(
+      "Corrupted or empty database file detected. Re-initializing QuickCourt data.",
+    );
     fileData = null;
   }
 
-  if (!fileData || typeof fileData !== "object") {
+  if (!fileData || typeof fileData !== "object" || Array.isArray(fileData)) {
     fileData = {};
-    for (const key of collectionOrder) {
-      fileData[key] = [];
-    }
   }
 
   for (const key of collectionOrder) {
-    if (!Array.isArray(fileData[key])) {
-      fileData[key] = [];
-    }
+    if (!Array.isArray(fileData[key])) fileData[key] = [];
   }
 
   if (Array.isArray(fileData.openMatches) && fileData.matches.length === 0) {
     fileData.matches = clone(fileData.openMatches);
   }
-  if (Array.isArray(fileData.globalStats) && !fileData.globalStats.length) {
-    delete fileData.globalStats;
-  }
-  if (
-    Array.isArray(fileData.ownerAnalytics) &&
-    !fileData.ownerAnalytics.length
-  ) {
-    delete fileData.ownerAnalytics;
-  }
-
   delete fileData.openMatches;
   delete fileData.globalStats;
   delete fileData.ownerAnalytics;
 
   if (!fileData._seeded) {
-    if (fileData.venues.length === 0 && seedData.venues.length > 0) {
-      fileData.venues = clone(seedData.venues);
-    }
-    if (fileData.courts.length === 0 && seedData.courts.length > 0) {
-      fileData.courts = clone(seedData.courts);
-    }
-    if (fileData.matches.length === 0 && seedData.matches.length > 0) {
-      fileData.matches = clone(seedData.matches);
-    }
-    if (fileData.bookings.length === 0 && seedData.bookings.length > 0) {
-      fileData.bookings = clone(seedData.bookings);
-    }
-    if (fileData.reports.length === 0 && seedData.reports.length > 0) {
-      fileData.reports = clone(seedData.reports);
-    }
-    if (fileData.users.length === 0 && seedData.users.length > 0) {
-      fileData.users = clone(seedData.users);
+    for (const key of collectionOrder) {
+      if (fileData[key].length === 0 && seedData[key]?.length > 0) {
+        fileData[key] = clone(seedData[key]);
+      }
     }
     fileData._seeded = true;
   }
 
+  migrateUserSecrets(fileData.users);
   saveFileAtomic(fileData);
   return fileData;
 };
 
-let memoryStore = null;
-
-const saveFileAtomic = (data) => {
-  try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
-  } catch (err) {
-    console.error("Error writing to db.json:", err.message);
-  }
-};
-
 const readStore = () => {
-  if (memoryStore) return memoryStore;
-  memoryStore = ensureFileExists();
+  if (!memoryStore) memoryStore = ensureFileExists();
   return memoryStore;
 };
 
@@ -106,37 +105,19 @@ const writeStore = (nextStore) => {
 
 const matchQuery = (query, record) => {
   if (!query || Object.keys(query).length === 0) return true;
-
   return Object.entries(query).every(([key, expectedValue]) => {
-    if (expectedValue === undefined || expectedValue === null) {
-      return record[key] === expectedValue;
-    }
-
     if (Array.isArray(expectedValue)) {
       return expectedValue.some((value) => record[key] === value);
     }
-
     return record[key] === expectedValue;
   });
 };
 
-const wrapDocument = (doc) => {
-  if (!doc || typeof doc !== "object") return doc;
-  return {
-    ...clone(doc),
-    toObject: () => clone(doc),
-  };
-};
-
 const normalizeSort = (sortOptions = {}) => {
   const entries = Object.entries(sortOptions || {});
-  if (entries.length === 0) {
-    return (items) => items;
-  }
-
+  if (entries.length === 0) return (items) => items;
   const [field, direction] = entries[0];
   const multiplier = direction === -1 ? -1 : 1;
-
   return (items) =>
     [...items].sort((a, b) => {
       const left = a[field] ?? "";
@@ -151,40 +132,60 @@ const normalizeSort = (sortOptions = {}) => {
 const createCollection = (name) => {
   const getCollection = () => readStore()[name] || [];
 
+  const wrapDocument = (doc) => {
+    if (!doc || typeof doc !== "object") return doc;
+    const plain = clone(doc);
+    return {
+      ...plain,
+      toObject: () => clone(plain),
+      save: async function save() {
+        const store = readStore();
+        const list = store[name] || [];
+        const index = list.findIndex((entry) => entry.id === plain.id);
+        if (index < 0) {
+          const error = new Error(`${name} record not found`);
+          error.statusCode = 404;
+          throw error;
+        }
+        const { toObject: _toObject, save: _save, ...fields } = this;
+        const next = { ...clone(fields), id: plain.id };
+        list[index] = next;
+        store[name] = list;
+        writeStore(store);
+        return wrapDocument(next);
+      },
+    };
+  };
+
   const findByQuery = (query = {}) =>
     getCollection()
       .filter((item) => matchQuery(query, item))
       .map((item) => wrapDocument(item));
 
   return {
-    countDocuments: async (query = {}) => {
-      return findByQuery(query).length;
-    },
+    countDocuments: async (query = {}) => findByQuery(query).length,
+
     find: (query = {}) => {
       const items = findByQuery(query);
       return {
         sort: (sortOptions = {}) => normalizeSort(sortOptions)(items),
+        then: (resolve, reject) => Promise.resolve(items).then(resolve, reject),
+        catch: (reject) => Promise.resolve(items).catch(reject),
+        finally: (callback) => Promise.resolve(items).finally(callback),
       };
     },
-    findOne: async (query = {}) => {
-      const item = findByQuery(query)[0] || null;
-      return item ? wrapDocument(item) : null;
-    },
+
+    findOne: async (query = {}) => findByQuery(query)[0] || null,
+
     findOneAndUpdate: async (query, update = {}, options = {}) => {
       const store = readStore();
       const list = store[name] || [];
       const index = list.findIndex((entry) => matchQuery(query, entry));
+      const changes = clone(update?.$set ? update.$set : update || {});
+      delete changes.id;
 
       if (index >= 0) {
-        const current = list[index];
-        const nextValue = { ...current };
-
-        if (update && update.$set) {
-          Object.assign(nextValue, update.$set);
-        } else {
-          Object.assign(nextValue, update);
-        }
-
+        const nextValue = { ...list[index], ...changes, id: list[index].id };
         list[index] = nextValue;
         store[name] = list;
         writeStore(store);
@@ -192,10 +193,8 @@ const createCollection = (name) => {
       }
 
       if (options.upsert) {
-        const inserted = {
-          ...(query || {}),
-          ...(update && update.$set ? update.$set : update),
-        };
+        const inserted = { ...clone(query || {}), ...changes };
+        if (!inserted.id) inserted.id = `${name}_${Date.now()}`;
         list.push(inserted);
         store[name] = list;
         writeStore(store);
@@ -204,24 +203,57 @@ const createCollection = (name) => {
 
       return null;
     },
+
     create: async (document) => {
       const store = readStore();
       const list = store[name] || [];
       const nextDoc = clone(document);
+      if (nextDoc.id && list.some((entry) => entry.id === nextDoc.id)) {
+        const error = new Error(`${name} record already exists`);
+        error.statusCode = 409;
+        throw error;
+      }
       list.push(nextDoc);
       store[name] = list;
       writeStore(store);
       return wrapDocument(nextDoc);
     },
+
     insertMany: async (documents = []) => {
       const store = readStore();
       const list = store[name] || [];
+      const inserted = [];
       for (const item of documents) {
-        list.push(clone(item));
+        const nextDoc = clone(item);
+        if (nextDoc.id && list.some((entry) => entry.id === nextDoc.id))
+          continue;
+        list.push(nextDoc);
+        inserted.push(nextDoc);
       }
       store[name] = list;
       writeStore(store);
-      return clone(documents).map((doc) => wrapDocument(doc));
+      return inserted.map((doc) => wrapDocument(doc));
+    },
+
+    deleteOne: async (query = {}) => {
+      const store = readStore();
+      const list = store[name] || [];
+      const index = list.findIndex((entry) => matchQuery(query, entry));
+      if (index < 0) return { acknowledged: true, deletedCount: 0 };
+      list.splice(index, 1);
+      store[name] = list;
+      writeStore(store);
+      return { acknowledged: true, deletedCount: 1 };
+    },
+
+    deleteMany: async (query = {}) => {
+      const store = readStore();
+      const list = store[name] || [];
+      const remaining = list.filter((entry) => !matchQuery(query, entry));
+      const deletedCount = list.length - remaining.length;
+      store[name] = remaining;
+      writeStore(store);
+      return { acknowledged: true, deletedCount };
     },
   };
 };
@@ -234,11 +266,13 @@ const User = createCollection("users");
 const Report = createCollection("reports");
 
 module.exports = {
-  Venue,
-  Court,
-  OpenMatch,
   Booking,
-  User,
+  Court,
+  DATA_FILE,
+  OpenMatch,
   Report,
+  User,
+  Venue,
   defaultAvatars,
+  readStore,
 };

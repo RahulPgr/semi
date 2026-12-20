@@ -1,4 +1,5 @@
 import React from "react";
+import { SafeImage } from "../components/SafeImage";
 import { useApp } from "../context/AppContext";
 import {
   Zap,
@@ -7,7 +8,6 @@ import {
   Users,
   Calendar,
   LogOut,
-  UserCheck,
   LogIn,
 } from "lucide-react";
 
@@ -20,6 +20,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
 
   return (
     <header
+      className="site-header"
       style={{
         position: "sticky",
         top: 0,
@@ -31,11 +32,11 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
     >
       {/* Main Navbar */}
       <div
-        className="container"
+        className="container nav-shell"
         style={{
           display: "flex",
           alignItems: "center",
-          justify: "space-between",
+          justifyContent: "space-between",
           minHeight: "72px",
           paddingTop: "0.5rem",
           paddingBottom: "0.5rem",
@@ -44,7 +45,10 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
         }}
       >
         {/* Brand Logo */}
-        <div
+        <button
+          type="button"
+          className="brand-button"
+          aria-label="QuickCourt home"
           onClick={() => setActiveTab("home")}
           style={{
             display: "flex",
@@ -84,6 +88,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               Quick<span style={{ color: "var(--accent-light)" }}>Court</span>
             </h2>
             <span
+              className="brand-subtitle"
               style={{
                 fontSize: "0.68rem",
                 color: "var(--text-subtle)",
@@ -94,10 +99,12 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               Sports Venue & Matchmaking
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Dynamic Navigation Links based on session role */}
         <nav
+          className="main-nav"
+          aria-label="Primary"
           style={{
             display: "flex",
             gap: "0.5rem",
@@ -108,6 +115,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
           {currentUser?.role !== "Admin" && (
             <>
               <button
+                type="button"
                 onClick={() => setActiveTab("home")}
                 className={`nav-tab ${activeTab === "home" ? "nav-tab-active" : ""}`}
               >
@@ -115,6 +123,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab("matchmaking")}
                 className={`nav-tab ${activeTab === "matchmaking" ? "nav-tab-active-cyan" : ""}`}
               >
@@ -122,6 +131,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab("bookings")}
                 className={`nav-tab ${activeTab === "bookings" ? "nav-tab-active-emerald" : ""}`}
               >
@@ -133,6 +143,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
           {currentUser?.role === "Facility Owner" && (
             <>
               <button
+                type="button"
                 onClick={() => setActiveTab("owner-dashboard")}
                 className={`nav-tab ${activeTab === "owner-dashboard" ? "nav-tab-active" : ""}`}
               >
@@ -140,6 +151,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab("owner-bookings")}
                 className={`nav-tab ${activeTab === "owner-bookings" ? "nav-tab-active-emerald" : ""}`}
               >
@@ -151,6 +163,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
           {currentUser?.role === "Admin" && (
             <>
               <button
+                type="button"
                 onClick={() => setActiveTab("admin-dashboard")}
                 className={`nav-tab ${activeTab === "admin-dashboard" ? "nav-tab-active" : ""}`}
               >
@@ -158,6 +171,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTab("user-management")}
                 className={`nav-tab ${activeTab === "user-management" ? "nav-tab-active-emerald" : ""}`}
               >
@@ -169,6 +183,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
 
         {/* User Profile Badge / Sign In Button */}
         <div
+          className="user-actions"
           style={{
             display: "flex",
             alignItems: "center",
@@ -181,7 +196,9 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
             <div
               style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
-              <div
+              <button
+                type="button"
+                className="profile-button"
                 onClick={() => setActiveTab("profile")}
                 title="View Profile"
                 style={{
@@ -205,8 +222,10 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                     flexShrink: 0,
                   }}
                 >
-                  <img
+                  <SafeImage
                     src={currentUser.avatar}
+                    fallbackName={currentUser.name}
+                    loading="eager"
                     alt={currentUser.name}
                     style={{
                       width: "34px",
@@ -229,6 +248,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                   />
                 </div>
                 <div
+                  className="profile-copy"
                   style={{
                     textAlign: "left",
                     display: "flex",
@@ -267,9 +287,11 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                     {currentUser.role}
                   </span>
                 </div>
-              </div>
+              </button>
 
               <button
+                type="button"
+                aria-label="Sign out"
                 onClick={logout}
                 className="btn btn-secondary btn-sm"
                 title="Sign Out of Session"
@@ -287,6 +309,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
             </div>
           ) : (
             <button
+              type="button"
               onClick={() => setActiveTab("auth")}
               className="btn btn-primary"
               style={{

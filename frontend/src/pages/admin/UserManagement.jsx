@@ -1,16 +1,7 @@
 import React, { useState } from "react";
+import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
-import {
-  Users,
-  Search,
-  Ban,
-  CheckCircle2,
-  History,
-  X,
-  Shield,
-  Calendar,
-  Sparkles,
-} from "lucide-react";
+import { Search, Ban, CheckCircle2, History, X, Shield } from "lucide-react";
 
 export const UserManagement = () => {
   const { users, bookings, toggleUserBan } = useApp();
@@ -259,7 +250,7 @@ export const UserManagement = () => {
                   borderRadius: "var(--radius-md)",
                   padding: "1rem 1.4rem",
                   display: "flex",
-                  justify: "space-between",
+                  justifyContent: "space-between",
                   alignItems: "center",
                   flexWrap: "wrap",
                   gap: "1rem",
@@ -268,9 +259,10 @@ export const UserManagement = () => {
                 <div
                   style={{ display: "flex", alignItems: "center", gap: "1rem" }}
                 >
-                  <img
+                  <SafeImage
                     src={user.avatar}
                     alt={user.name}
+                    fallbackName={user.name}
                     style={{
                       width: "46px",
                       height: "46px",
@@ -325,6 +317,7 @@ export const UserManagement = () => {
 
                 <div style={{ display: "flex", gap: "0.6rem" }}>
                   <button
+                    type="button"
                     onClick={() => setSelectedUserHistory(user)}
                     className="btn btn-secondary btn-sm"
                   >
@@ -333,6 +326,7 @@ export const UserManagement = () => {
 
                   {user.role !== "Admin" && (
                     <button
+                      type="button"
                       onClick={() => toggleUserBan(user.id)}
                       className={`btn btn-sm ${isBanned ? "btn-primary" : "btn-outline-danger"}`}
                     >
@@ -359,6 +353,7 @@ export const UserManagement = () => {
             style={{ maxWidth: "600px" }}
           >
             <button
+              type="button"
               onClick={() => setSelectedUserHistory(null)}
               style={{
                 position: "absolute",

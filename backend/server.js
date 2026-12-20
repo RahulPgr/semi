@@ -6,52 +6,90 @@ const dotenv = require("dotenv");
 const { connectDatabase } = require("./config/database");
 const { router, seedDatabase } = require("./routes");
 
-dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
+dotenv.config({ path: path.resolve(__dirname, "..", ".env"), quiet: true });
+dotenv.config({ path: path.resolve(__dirname, ".env"), quiet: true });
 
 const app = express();
+app.disable("x-powered-by");
+
 const PORT = Number(process.env.PORT || 3001);
-const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
-const allowedOrigins = [
-  clientOrigin,
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error("PORT must be an integer between 1 and 65535.");
+  process.exit(1);
+}
+
+const configuredOrigins = (process.env.CLIENT_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = new Set([
+  ...configuredOrigins,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
-  "http://localhost:5174",
-  "http://127.0.0.1:5174",
-  "http://localhost:5175",
-  "http://127.0.0.1:5175",
   "http://localhost:4173",
   "http://127.0.0.1:4173",
-].filter(Boolean);
+]);
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
+  next();
+});
 
 app.use(
+  "/api",
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.has(origin)) {
         callback(null, true);
         return;
       }
-
-      callback(new Error("CORS policy denied"));
+      const error = new Error("CORS policy denied");
+      error.statusCode = 403;
+      callback(error);
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Auth-Token"],
     credentials: true,
   }),
 );
-app.options("*", cors());
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use("/api", router);
 
 const frontendDistPath = path.resolve(__dirname, "..", "frontend", "dist");
 const rootDistPath = path.resolve(__dirname, "..", "dist");
-const distPath = fs.existsSync(frontendDistPath) ? frontendDistPath : rootDistPath;
+const distPath = fs.existsSync(path.join(frontendDistPath, "index.html"))
+  ? frontendDistPath
+  : rootDistPath;
 
-if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
+if (fs.existsSync(path.join(distPath, "index.html"))) {
+  app.use(
+    express.static(distPath, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    }),
+  );
 
-  app.get(/^(?!\/api).*/, (req, res, next) => {
-    if (req.path.startsWith("/api")) return next();
-    res.sendFile(path.join(distPath, "index.html"));
+  app.use((req, res, next) => {
+    if (
+      req.method !== "GET" ||
+      req.path.startsWith("/api/") ||
+      req.path === "/api" ||
+      path.extname(req.path)
+    ) {
+      return next();
+    }
+    res.setHeader("Cache-Control", "no-cache");
+    return res.sendFile(path.join(distPath, "index.html"));
   });
 }
 
@@ -59,34 +97,52 @@ app.use((req, res) => {
   res.status(404).json({ message: "Endpoint not found" });
 });
 
-async function startServer(port = PORT) {
-  try {
-    await connectDatabase();
-    await seedDatabase();
+app.use((error, _req, res, _next) => {
+  const statusCode =
+    error.statusCode || (error.type === "entity.parse.failed" ? 400 : 500);
+  if (statusCode >= 500) console.error("Request failed:", error);
+  res.status(statusCode).json({
+    message:
+      statusCode >= 500
+        ? "Something went wrong. Please try again."
+        : error.message,
+  });
+});
 
-    const server = app.listen(port, () => {
-      console.log(
-        `QuickCourt MongoDB backend running on http://localhost:${port}`,
+async function startServer() {
+  await connectDatabase();
+  await seedDatabase();
+
+  const server = app.listen(PORT, () => {
+    console.log(`QuickCourt backend running on http://localhost:${PORT}`);
+  });
+
+  server.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+      console.error(
+        `Port ${PORT} is already in use. Stop the other process or set a different PORT.`,
       );
-    });
-
-    server.on("error", (error) => {
-      if (error.code === "EADDRINUSE") {
-        const nextPort = port + 1;
-        console.warn(
-          `Port ${port} is already in use. Retrying the backend on ${nextPort}...`,
-        );
-        startServer(nextPort);
-        return;
-      }
-
+    } else {
       console.error("Server startup failed:", error.message);
-      process.exit(1);
-    });
-  } catch (error) {
-    console.error("MongoDB startup failed:", error.message);
+    }
     process.exit(1);
-  }
+  });
+
+  const shutdown = (signal) => {
+    console.log(`${signal} received. Closing QuickCourt backend...`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  return server;
 }
 
-startServer();
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error("QuickCourt startup failed:", error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, startServer };

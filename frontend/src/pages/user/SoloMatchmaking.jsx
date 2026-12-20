@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
 import {
   Users,
@@ -7,7 +8,6 @@ import {
   Clock,
   DollarSign,
   UserCheck,
-  Shield,
 } from "lucide-react";
 
 export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
@@ -50,7 +50,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
         style={{
           display: "flex",
           alignItems: "center",
-          justify: "space-between",
+          justifyContent: "space-between",
           flexWrap: "wrap",
           gap: "1rem",
           marginBottom: "2rem",
@@ -243,9 +243,10 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                         gap: "0.75rem",
                       }}
                     >
-                      <img
+                      <SafeImage
                         src={match.hostAvatar}
                         alt={match.hostName}
+                        fallbackName={match.hostName}
                         style={{
                           width: "42px",
                           height: "42px",
@@ -390,7 +391,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                     paddingTop: "1rem",
                     display: "flex",
                     alignItems: "center",
-                    justify: "space-between",
+                    justifyContent: "space-between",
                   }}
                 >
                   <div>
@@ -409,7 +410,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                         color: "var(--accent-light)",
                       }}
                     >
-                      ${match.perPlayerPrice.toFixed(2)}{" "}
+                      ${Number(match.perPlayerPrice || 0).toFixed(2)}{" "}
                       <span
                         style={{
                           fontSize: "0.75rem",
@@ -450,7 +451,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                       style={{ fontWeight: 700 }}
                     >
                       <DollarSign size={14} /> RSVP & Pay $
-                      {match.perPlayerPrice.toFixed(2)}
+                      {Number(match.perPlayerPrice || 0).toFixed(2)}
                     </button>
                   )}
                 </div>

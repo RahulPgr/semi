@@ -1,25 +1,21 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { SafeImage } from "../components/SafeImage";
 import { useApp } from "../context/AppContext";
 import {
   Zap,
   Mail,
   Lock,
   User,
-  Shield,
-  Store,
-  Sparkles,
   ArrowRight,
   Eye,
   EyeOff,
   Phone,
   CheckCircle2,
-  AlertCircle,
   LogOut,
-  KeyRound,
 } from "lucide-react";
 
 export const AuthPage = () => {
-  const { login, startRegistration, showToast, currentUser, logout } = useApp();
+  const { login, register, showToast, currentUser, logout } = useApp();
   const [isSignUp, setIsSignUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,7 +27,7 @@ export const AuthPage = () => {
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState("User");
   const [avatar, setAvatar] = useState(
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&h=240&q=82",
   );
 
   const resetForm = () => {
@@ -43,15 +39,16 @@ export const AuthPage = () => {
     setShowPassword(false);
   };
 
-  useEffect(() => {
+  const switchMode = () => {
     resetForm();
-  }, [currentUser, isSignUp]);
+    setIsSignUp((previous) => !previous);
+  };
 
   const avatarOptions = [
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
-    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
-    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80",
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80",
+    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&h=240&q=82",
+    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&h=240&q=82",
+    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=240&h=240&q=82",
+    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&h=240&q=82",
   ];
 
   const handleSubmit = async (e) => {
@@ -66,7 +63,7 @@ export const AuthPage = () => {
           setIsSubmitting(false);
           return;
         }
-        startRegistration({
+        await register({
           name: fullName,
           email,
           password,
@@ -95,7 +92,7 @@ export const AuthPage = () => {
       }}
     >
       <div
-        className="glass-panel animate-fade"
+        className="glass-panel animate-fade auth-card"
         style={{
           width: "100%",
           maxWidth: "480px",
@@ -182,6 +179,7 @@ export const AuthPage = () => {
               ). Other users cannot log in until you sign out.
             </p>
             <button
+              type="button"
               onClick={() => {
                 logout();
                 resetForm();
@@ -208,6 +206,7 @@ export const AuthPage = () => {
               <>
                 <div className="form-group">
                   <label
+                    htmlFor="full-name"
                     className="form-label"
                     style={{
                       display: "flex",
@@ -219,6 +218,8 @@ export const AuthPage = () => {
                   </label>
                   <input
                     type="text"
+                    id="full-name"
+                    autoComplete="name"
                     className="form-input"
                     placeholder="e.g. Alex Rivera"
                     value={fullName}
@@ -229,6 +230,7 @@ export const AuthPage = () => {
 
                 <div className="form-group">
                   <label
+                    htmlFor="phone"
                     className="form-label"
                     style={{
                       display: "flex",
@@ -240,6 +242,8 @@ export const AuthPage = () => {
                   </label>
                   <input
                     type="tel"
+                    id="phone"
+                    autoComplete="tel"
                     className="form-input"
                     placeholder="+1 (555) 019-2834"
                     value={phone}
@@ -252,7 +256,7 @@ export const AuthPage = () => {
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "repeat(3, 1fr)",
+                      gridTemplateColumns: "repeat(2, 1fr)",
                       gap: "0.5rem",
                     }}
                   >
@@ -272,14 +276,6 @@ export const AuthPage = () => {
                     >
                       Facility Owner
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setRole("Admin")}
-                      className={`btn ${role === "Admin" ? "badge-purple" : "btn-secondary"}`}
-                      style={{ fontSize: "0.78rem", padding: "0.5rem 0.2rem" }}
-                    >
-                      Admin
-                    </button>
                   </div>
                 </div>
 
@@ -293,24 +289,33 @@ export const AuthPage = () => {
                     }}
                   >
                     {avatarOptions.map((url, idx) => (
-                      <img
-                        key={idx}
-                        src={url}
-                        alt="avatar option"
+                      <button
+                        type="button"
+                        className="avatar-option"
+                        aria-label={`Choose avatar ${idx + 1}`}
+                        aria-pressed={avatar === url}
                         onClick={() => setAvatar(url)}
-                        style={{
-                          width: "42px",
-                          height: "42px",
-                          borderRadius: "50%",
-                          cursor: "pointer",
-                          border:
-                            avatar === url
-                              ? "3px solid var(--accent-primary)"
-                              : "2px solid transparent",
-                          transform: avatar === url ? "scale(1.1)" : "scale(1)",
-                          transition: "all 0.2s ease",
-                        }}
-                      />
+                      >
+                        <SafeImage
+                          key={idx}
+                          src={url}
+                          alt={`Avatar option ${idx + 1}`}
+                          fallbackName="QuickCourt player"
+                          style={{
+                            width: "42px",
+                            height: "42px",
+                            borderRadius: "50%",
+                            cursor: "pointer",
+                            border:
+                              avatar === url
+                                ? "3px solid var(--accent-primary)"
+                                : "2px solid transparent",
+                            transform:
+                              avatar === url ? "scale(1.1)" : "scale(1)",
+                            transition: "all 0.2s ease",
+                          }}
+                        />
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -319,6 +324,7 @@ export const AuthPage = () => {
 
             <div className="form-group">
               <label
+                htmlFor="email"
                 className="form-label"
                 style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
               >
@@ -326,6 +332,8 @@ export const AuthPage = () => {
               </label>
               <input
                 type="email"
+                id="email"
+                autoComplete="email"
                 className="form-input"
                 placeholder="alex@example.com"
                 value={email}
@@ -336,6 +344,7 @@ export const AuthPage = () => {
 
             <div className="form-group" style={{ position: "relative" }}>
               <label
+                htmlFor="password"
                 className="form-label"
                 style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
               >
@@ -344,8 +353,13 @@ export const AuthPage = () => {
               <div style={{ position: "relative" }}>
                 <input
                   type={showPassword ? "text" : "password"}
+                  id="password"
+                  autoComplete={isSignUp ? "new-password" : "current-password"}
+                  minLength={isSignUp ? 8 : undefined}
                   className="form-input"
-                  placeholder="••••••••"
+                  placeholder={
+                    isSignUp ? "At least 8 characters" : "Enter your password"
+                  }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ paddingRight: "2.5rem" }}
@@ -391,7 +405,7 @@ export const AuthPage = () => {
               {isSubmitting
                 ? "Authenticating..."
                 : isSignUp
-                  ? "Proceed to Verification"
+                  ? "Create Account"
                   : "Sign In securely"}{" "}
               <ArrowRight size={18} />
             </button>
@@ -409,7 +423,8 @@ export const AuthPage = () => {
           >
             {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
             <button
-              onClick={() => setIsSignUp(!isSignUp)}
+              type="button"
+              onClick={switchMode}
               style={{
                 background: "none",
                 border: "none",

@@ -1,15 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
-import {
-  Share2,
-  Copy,
-  CheckCircle2,
-  DollarSign,
-  Users,
-  Send,
-  X,
-  ExternalLink,
-} from "lucide-react";
+import { Share2, Copy, CheckCircle2, DollarSign, Users, X } from "lucide-react";
 
 export const SplitPayModal = () => {
   const {
@@ -25,15 +16,20 @@ export const SplitPayModal = () => {
   const booking = activeSplitModalBooking;
   const players = booking.splitPlayers || [];
 
-  const handleCopyLink = (index, email) => {
-    const link = `https://quickcourt.app/pay/split?booking=${booking.id}&player=${encodeURIComponent(email)}`;
-    navigator.clipboard.writeText(link);
-    setCopiedLinkIndex(index);
-    showToast(`Payment link copied for ${email}!`);
-    setTimeout(() => setCopiedLinkIndex(null), 2500);
+  const handleCopyLink = async (index, email) => {
+    const share = Number(players[index]?.share ?? players[index]?.amount ?? 0);
+    const message = `QuickCourt split-pay reminder for ${booking.venueName}: your share is $${share.toFixed(2)} for booking ${booking.id}.`;
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopiedLinkIndex(index);
+      showToast(`Split-pay reminder copied for ${email}.`);
+      setTimeout(() => setCopiedLinkIndex(null), 2500);
+    } catch {
+      showToast("Copy failed. Please copy the reminder manually.", "error");
+    }
   };
 
-  const handleSimulatePayment = (email) => {
+  const handleMarkPaid = (email) => {
     updateSplitPayStatus(booking.id, email);
   };
 
@@ -41,6 +37,7 @@ export const SplitPayModal = () => {
     <div className="modal-overlay">
       <div className="modal-content animate-fade" style={{ maxWidth: "580px" }}>
         <button
+          type="button"
           onClick={() => setActiveSplitModalBooking(null)}
           style={{
             position: "absolute",
@@ -72,15 +69,13 @@ export const SplitPayModal = () => {
               color: "var(--accent-secondary)",
               display: "flex",
               alignItems: "center",
-              justify: "center",
+              justifyContent: "center",
             }}
           >
             <Share2 size={24} />
           </div>
           <div>
-            <h3 style={{ fontSize: "1.3rem", margin: 0 }}>
-              Split-Pay Dashboard
-            </h3>
+            <h3 style={{ fontSize: "1.3rem", margin: 0 }}>Split-Pay Tracker</h3>
             <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
               Booking ID: {booking.id} • {booking.venueName}
             </span>
@@ -96,7 +91,7 @@ export const SplitPayModal = () => {
             padding: "1rem",
             marginBottom: "1.5rem",
             display: "flex",
-            justify: "space-between",
+            justifyContent: "space-between",
             alignItems: "center",
           }}
         >
@@ -111,7 +106,7 @@ export const SplitPayModal = () => {
                 color: "var(--accent-light)",
               }}
             >
-              ${booking.totalPrice.toFixed(2)}
+              ${Number(booking.totalPrice || 0).toFixed(2)}
             </div>
           </div>
           <div style={{ textAlign: "right" }}>
@@ -139,7 +134,10 @@ export const SplitPayModal = () => {
             <div
               style={{ fontSize: "1.3rem", fontWeight: 800, color: "#67e8f9" }}
             >
-              ${(booking.totalPrice / (players.length || 1)).toFixed(2)}
+              $
+              {(
+                Number(booking.totalPrice || 0) / (players.length || 1)
+              ).toFixed(2)}
             </div>
           </div>
         </div>
@@ -148,7 +146,7 @@ export const SplitPayModal = () => {
         <h4
           style={{ fontSize: "0.95rem", marginBottom: "0.8rem", color: "#fff" }}
         >
-          Teammate Payment Links
+          Teammate Shares
         </h4>
         <div
           style={{
@@ -168,7 +166,7 @@ export const SplitPayModal = () => {
                 padding: "0.85rem 1rem",
                 display: "flex",
                 alignItems: "center",
-                justify: "space-between",
+                justifyContent: "space-between",
                 gap: "0.8rem",
               }}
             >
@@ -183,12 +181,12 @@ export const SplitPayModal = () => {
                     background: "rgba(255,255,255,0.08)",
                     display: "flex",
                     alignItems: "center",
-                    justify: "center",
+                    justifyContent: "center",
                     fontWeight: 700,
                     fontSize: "0.9rem",
                   }}
                 >
-                  {player.name.charAt(0)}
+                  {(player.name || player.email || "?").charAt(0)}
                 </div>
                 <div>
                   <div
@@ -219,7 +217,7 @@ export const SplitPayModal = () => {
                       color: "#fff",
                     }}
                   >
-                    ${player.share.toFixed(2)}
+                    ${Number(player.share ?? player.amount ?? 0).toFixed(2)}
                   </div>
                   <span
                     className={`badge ${player.status === "Paid" ? "badge-emerald" : "badge-warning"}`}
@@ -232,9 +230,10 @@ export const SplitPayModal = () => {
                 {player.status !== "Paid" ? (
                   <>
                     <button
+                      type="button"
                       onClick={() => handleCopyLink(idx, player.email)}
                       className="btn btn-secondary btn-sm"
-                      title="Copy Share Link"
+                      title="Copy split-pay reminder"
                     >
                       {copiedLinkIndex === idx ? (
                         <CheckCircle2
@@ -244,18 +243,19 @@ export const SplitPayModal = () => {
                       ) : (
                         <Copy size={14} />
                       )}
-                      {copiedLinkIndex === idx ? "Copied" : "Link"}
+                      {copiedLinkIndex === idx ? "Copied" : "Reminder"}
                     </button>
                     <button
-                      onClick={() => handleSimulatePayment(player.email)}
+                      type="button"
+                      onClick={() => handleMarkPaid(player.email)}
                       className="btn btn-primary btn-sm"
-                      title="Complete Teammate Share Payment"
+                      title="Mark teammate share as paid"
                       style={{
                         fontSize: "0.75rem",
                         padding: "0.35rem 0.65rem",
                       }}
                     >
-                      <DollarSign size={12} /> Pay Now
+                      <DollarSign size={12} /> Mark Paid
                     </button>
                   </>
                 ) : (
@@ -273,11 +273,12 @@ export const SplitPayModal = () => {
           style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem" }}
         >
           <button
+            type="button"
             onClick={() => setActiveSplitModalBooking(null)}
             className="btn btn-secondary"
             style={{ width: "100%" }}
           >
-            Done / Close Dashboard
+            Done
           </button>
         </div>
       </div>

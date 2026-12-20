@@ -1,21 +1,46 @@
-const defaultVenueSVGs = {
+const venueImages = {
   Cricket:
-    "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&h=800&q=82",
   Football:
-    "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=1200&h=800&q=82",
   Pickleball:
-    "https://images.unsplash.com/photo-1626245914510-824007c12358?auto=format&fit=crop&w=800&q=80",
+    "https://images.pexels.com/photos/32975182/pexels-photo-32975182/free-photo-of-woman-playing-pickleball-in-indoor-court.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
   Badminton:
-    "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&h=800&q=82",
   Kabaddi:
-    "https://images.unsplash.com/photo-1517649763962-0c623266010b?auto=format&fit=crop&w=800&q=80",
+    "https://images.pexels.com/photos/10347115/pexels-photo-10347115.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  Arena:
+    "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=800&q=82",
+};
+
+const venueGalleries = {
+  Cricket: [
+    venueImages.Cricket,
+    "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=800&q=82",
+  ],
+  Football: [
+    venueImages.Football,
+    "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&h=800&q=82",
+  ],
+  Pickleball: [
+    venueImages.Pickleball,
+    "https://images.pexels.com/photos/15390858/pexels-photo-15390858/free-photo-of-a-pickleball-court.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  ],
+  Badminton: [
+    venueImages.Badminton,
+    "https://images.pexels.com/photos/8007093/pexels-photo-8007093.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  ],
+  Kabaddi: [
+    venueImages.Kabaddi,
+    "https://images.pexels.com/photos/747835/pexels-photo-747835.jpeg?auto=compress&cs=tinysrgb&w=1200&h=800&fit=crop",
+  ],
 };
 
 const defaultAvatars = [
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80",
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80",
-  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80",
+  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=240&h=240&q=82",
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=240&h=240&q=82",
+  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&h=240&q=82",
+  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&h=240&q=82",
 ];
 
 const seedData = {
@@ -33,7 +58,7 @@ const seedData = {
       reviewsCount: 112,
       status: "Approved",
       ownerId: "u2",
-      image: defaultVenueSVGs.Cricket,
+      image: venueImages.Cricket,
       amenities: [
         "Bowling Machine",
         "Bat & Ball Rental",
@@ -42,17 +67,13 @@ const seedData = {
         "Seating Lounge",
       ],
       operatingHours: "06:00 AM - 11:00 PM",
-      photos: [
-        defaultVenueSVGs.Cricket,
-        defaultVenueSVGs.Football,
-        defaultVenueSVGs.Cricket,
-      ],
+      photos: venueGalleries.Cricket,
     },
     {
       id: "v_football",
       name: "Velocity Football Turf",
       description:
-        "High-impact FIFA-certified 3G astro turf designed specifically for 5-a-side and 7-a-side football matches under LED floodlights.",
+        "Premium 3G astro turf designed specifically for 5-a-side and 7-a-side football matches under LED floodlights.",
       address: "88 Green Park Lane, Westside",
       shortLocation: "Westside Park",
       sports: ["Football"],
@@ -61,7 +82,7 @@ const seedData = {
       reviewsCount: 135,
       status: "Approved",
       ownerId: "u2",
-      image: defaultVenueSVGs.Football,
+      image: venueImages.Football,
       amenities: [
         "LED Floodlights",
         "Showers",
@@ -70,11 +91,7 @@ const seedData = {
         "Parking",
       ],
       operatingHours: "05:00 AM - 12:00 AM",
-      photos: [
-        defaultVenueSVGs.Football,
-        defaultVenueSVGs.Cricket,
-        defaultVenueSVGs.Football,
-      ],
+      photos: venueGalleries.Football,
     },
     {
       id: "v_pickleball",
@@ -89,7 +106,7 @@ const seedData = {
       reviewsCount: 68,
       status: "Approved",
       ownerId: "u2",
-      image: defaultVenueSVGs.Pickleball,
+      image: venueImages.Pickleball,
       amenities: [
         "Pickleball Paddles",
         "Pro Shop",
@@ -97,11 +114,7 @@ const seedData = {
         "Juice Bar",
       ],
       operatingHours: "07:00 AM - 11:00 PM",
-      photos: [
-        defaultVenueSVGs.Pickleball,
-        defaultVenueSVGs.Badminton,
-        defaultVenueSVGs.Pickleball,
-      ],
+      photos: venueGalleries.Pickleball,
     },
     {
       id: "v_badminton",
@@ -116,7 +129,7 @@ const seedData = {
       reviewsCount: 154,
       status: "Approved",
       ownerId: "u2",
-      image: defaultVenueSVGs.Badminton,
+      image: venueImages.Badminton,
       amenities: [
         "Air Conditioned",
         "Free WiFi",
@@ -125,11 +138,7 @@ const seedData = {
         "Parking",
       ],
       operatingHours: "06:00 AM - 11:00 PM",
-      photos: [
-        defaultVenueSVGs.Badminton,
-        defaultVenueSVGs.Pickleball,
-        defaultVenueSVGs.Badminton,
-      ],
+      photos: venueGalleries.Badminton,
     },
     {
       id: "v_kabaddi",
@@ -144,7 +153,7 @@ const seedData = {
       reviewsCount: 88,
       status: "Approved",
       ownerId: "u2",
-      image: defaultVenueSVGs.Kabaddi,
+      image: venueImages.Kabaddi,
       amenities: [
         "Synthetic Rubber Mat",
         "Digital Scoreboard",
@@ -152,11 +161,7 @@ const seedData = {
         "Changing Rooms",
       ],
       operatingHours: "06:00 AM - 10:00 PM",
-      photos: [
-        defaultVenueSVGs.Kabaddi,
-        defaultVenueSVGs.Cricket,
-        defaultVenueSVGs.Kabaddi,
-      ],
+      photos: venueGalleries.Kabaddi,
     },
   ],
   courts: [
@@ -168,6 +173,7 @@ const seedData = {
       pricePerHour: 40,
       operatingHours: "06:00 - 23:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_cricket_2",
@@ -177,6 +183,7 @@ const seedData = {
       pricePerHour: 45,
       operatingHours: "06:00 - 23:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_football_1",
@@ -186,6 +193,7 @@ const seedData = {
       pricePerHour: 50,
       operatingHours: "05:00 - 24:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_football_2",
@@ -195,6 +203,7 @@ const seedData = {
       pricePerHour: 70,
       operatingHours: "05:00 - 24:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_pickleball_1",
@@ -204,6 +213,7 @@ const seedData = {
       pricePerHour: 32,
       operatingHours: "07:00 - 23:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_pickleball_2",
@@ -213,6 +223,7 @@ const seedData = {
       pricePerHour: 38,
       operatingHours: "07:00 - 23:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_badminton_1",
@@ -222,6 +233,7 @@ const seedData = {
       pricePerHour: 30,
       operatingHours: "06:00 - 23:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_badminton_2",
@@ -231,6 +243,7 @@ const seedData = {
       pricePerHour: 32,
       operatingHours: "06:00 - 23:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_kabaddi_1",
@@ -240,6 +253,7 @@ const seedData = {
       pricePerHour: 35,
       operatingHours: "06:00 - 22:00",
       status: "Available",
+      blockedSlots: [],
     },
     {
       id: "c_kabaddi_2",
@@ -249,6 +263,7 @@ const seedData = {
       pricePerHour: 30,
       operatingHours: "06:00 - 22:00",
       status: "Available",
+      blockedSlots: [],
     },
   ],
   matches: [],
@@ -258,7 +273,8 @@ const seedData = {
       id: "u1",
       name: "Alex Rivera",
       email: "alex@example.com",
-      password: "password123",
+      passwordHash:
+        "scrypt$16384$8$1$HTSJYqjihYBdRi7TEJnrjg$4CGyYZ_Xc35JTAI5I7BAwjLHJxYlMIhChg3rOd0htrTtTIShw_t2myxNzdUA3dagTMAWdukfQ9A5l0kIinM7Cg",
       role: "User",
       status: "Active",
       avatar: defaultAvatars[0],
@@ -269,7 +285,8 @@ const seedData = {
       id: "u2",
       name: "Sarah Connor (Facility Owner)",
       email: "owner@apex-sports.com",
-      password: "password123",
+      passwordHash:
+        "scrypt$16384$8$1$KWaeHGmRcJu16cYYVXDFxw$IW3XF56Tn87yaqsDIZHOUtQZrILXRXOmreykvWbRK6a5gTOQQMhVmJken9bTE-PyR26U6C6ncu_TjiT9nMo3xg",
       role: "Facility Owner",
       status: "Active",
       avatar: defaultAvatars[1],
@@ -280,7 +297,8 @@ const seedData = {
       id: "u3",
       name: "Marcus Vance",
       email: "marcus@example.com",
-      password: "password123",
+      passwordHash:
+        "scrypt$16384$8$1$DWfq7PDpv5IOiuurB3jbWw$qr5s9TyHdff9n3HjGJ_XO5nLTzL69YRG6PxpOfkgK8jq22cRYKElDjxfDj2-trl8RN7R4Lk-2FBPk8OMFdJdoA",
       role: "User",
       status: "Active",
       avatar: defaultAvatars[2],
@@ -291,7 +309,8 @@ const seedData = {
       id: "u4",
       name: "Admin User",
       email: "admin@quickcourt.com",
-      password: "password123",
+      passwordHash:
+        "scrypt$16384$8$1$9luPsGM8I8pEhcWbPahg8Q$MaXFrx9kIfvq1GoI0Y8McuGR_SVO4xhkKXNr86sR38yaTt7-5jc0JNAJ_jKVJAtd-VnaJIn5FJ_gE4syAYYo3w",
       role: "Admin",
       status: "Active",
       avatar: defaultAvatars[3],
@@ -303,7 +322,8 @@ const seedData = {
 };
 
 module.exports = {
-  defaultVenueSVGs,
   defaultAvatars,
   seedData,
+  venueGalleries,
+  venueImages,
 };
