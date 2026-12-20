@@ -163,6 +163,27 @@ async function loadCurrentUser(req, { required = false } = {}) {
   return user;
 }
 
+// Brute-force guard for credential endpoints (per instance; a shared
+// store would be needed for strict global limits in production).
+const authAttempts = new Map();
+const rateLimitAuth = (req, _res, next) => {
+  const key = `${req.ip || "unknown"}:${cleanEmail(bodyOf(req).email) || ""}`;
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const attempts = (authAttempts.get(key) || []).filter(
+    (time) => now - time < windowMs,
+  );
+  if (attempts.length >= 20) {
+    return next(
+      httpError(429, "Too many attempts. Please try again in 15 minutes."),
+    );
+  }
+  attempts.push(now);
+  authAttempts.set(key, attempts);
+  if (authAttempts.size > 5000) authAttempts.clear();
+  return next();
+};
+
 const requireAuth = asyncHandler(async (req, _res, next) => {
   await loadCurrentUser(req, { required: true });
   next();
@@ -398,6 +419,7 @@ router.patch(
 
 router.post(
   "/auth/login",
+  rateLimitAuth,
   asyncHandler(async (req, res) => {
     const body = bodyOf(req);
     const email = cleanEmail(body.email);
@@ -438,6 +460,7 @@ router.post(
 
 router.post(
   "/auth/register",
+  rateLimitAuth,
   asyncHandler(async (req, res) => {
     const body = bodyOf(req);
     const name = cleanString(body.name, { max: 100, required: true });
