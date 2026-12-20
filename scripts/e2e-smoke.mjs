@@ -57,10 +57,14 @@ async function getFreePort() {
 async function startIsolatedServer() {
   if (externalBaseUrl) return;
   const port = await getFreePort();
-  temporaryDirectory = fs.mkdtempSync(
-    path.join(os.tmpdir(), "quickcourt-smoke-"),
-  );
+  if (!temporaryDirectory) {
+    temporaryDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), "quickcourt-smoke-"),
+    );
+  }
   const dataFile = path.join(temporaryDirectory, "db.json");
+  // Always start from the bundled seed: restarting therefore simulates a
+  // fresh serverless instance whose /tmp JSON database has reset.
   fs.copyFileSync(path.join(rootDir, "backend/data/db.json"), dataFile);
   serverProcess = spawn(process.execPath, ["backend/server.js"], {
     cwd: rootDir,
@@ -95,6 +99,15 @@ async function startIsolatedServer() {
   throw new Error(`Smoke server did not become healthy:\n${output}`);
 }
 
+async function restartWithFreshDatabase() {
+  if (externalBaseUrl || !serverProcess) return false;
+  serverProcess.kill("SIGTERM");
+  await new Promise((resolve) => serverProcess.once("exit", resolve));
+  serverProcess = null;
+  await startIsolatedServer();
+  return true;
+}
+
 async function login(email, password) {
   const result = await request("POST", "/auth/login", {
     body: { email, password },
@@ -119,6 +132,35 @@ async function run() {
   const userLogin = await login("alex@example.com", passwords.user);
   const ownerLogin = await login("owner@apex-sports.com", passwords.owner);
   const adminLogin = await login("admin@quickcourt.com", passwords.admin);
+
+  // Stateless sessions: tokens issued before a database reset (fresh
+  // serverless instance) must still authenticate afterwards.
+  const meBeforeReset = await request("GET", "/auth/me", {
+    token: userLogin.token,
+  });
+  assert(meBeforeReset.status === 200, "Session invalid before DB reset");
+  const resetSimulated = await restartWithFreshDatabase();
+  if (resetSimulated) {
+    const meAfterReset = await request("GET", "/auth/me", {
+      token: userLogin.token,
+    });
+    assert(
+      meAfterReset.status === 200 &&
+        meAfterReset.data.user.email === "alex@example.com",
+      `Session did not survive DB reset: ${meAfterReset.status}`,
+    );
+    const adminAfterReset = await request("GET", "/admin/stats", {
+      token: adminLogin.token,
+    });
+    assert(
+      adminAfterReset.status === 200,
+      "Admin session did not survive DB reset",
+    );
+    const tampered = await request("GET", "/auth/me", {
+      token: `${userLogin.token}x`,
+    });
+    assert(tampered.status === 401, "Tampered token was accepted");
+  }
 
   const [venues, courts, matches, publicBookings] = await Promise.all([
     request("GET", "/venues"),
@@ -370,6 +412,7 @@ async function run() {
         registrationRole: registered.data.user.role,
         cleanup: deletedVenue.status,
         isolatedDatabase: !externalBaseUrl,
+        sessionSurvivedDbReset: resetSimulated,
       },
       null,
       2,

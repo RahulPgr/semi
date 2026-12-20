@@ -109,7 +109,11 @@ const ensureFileExists = () => {
   }
 
   migrateUserSecrets(fileData.users);
-  saveFileAtomic(fileData);
+  try {
+    saveFileAtomic(fileData);
+  } catch (error) {
+    console.warn("QuickCourt data file write failed:", error.message);
+  }
   return fileData;
 };
 
@@ -120,7 +124,14 @@ const readStore = () => {
 
 const writeStore = (nextStore) => {
   memoryStore = nextStore;
-  saveFileAtomic(nextStore);
+  try {
+    saveFileAtomic(nextStore);
+  } catch (error) {
+    // Serverless /tmp can vanish or fill mid-flight. The in-memory store
+    // stays authoritative for this instance; a failed file write must
+    // never crash the request (dropped connections on live).
+    console.warn("QuickCourt data file write failed:", error.message);
+  }
 };
 
 const matchQuery = (query, record) => {
