@@ -86,6 +86,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
 
           <div>
             <h2
+              className="brand-name"
               style={{
                 fontSize: "1.4rem",
                 fontWeight: 800,
@@ -320,7 +321,7 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
             <button
               type="button"
               onClick={() => setActiveTab("auth")}
-              className="btn btn-primary"
+              className="btn btn-primary signin-button"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -328,7 +329,9 @@ export const Navbar = ({ activeTab, setActiveTab }) => {
                 fontWeight: 700,
               }}
             >
-              <LogIn size={16} /> Sign In / Register
+              <LogIn size={16} />
+              <span className="signin-label-full">Sign In / Register</span>
+              <span className="signin-label-short">Sign In</span>
             </button>
           )}
         </div>

@@ -343,6 +343,7 @@ export const OwnerDashboard = () => {
       {/* Facility Switcher Tabs */}
       {ownerVenues.length > 0 && (
         <div
+          className="facility-switcher"
           style={{
             display: "flex",
             gap: "0.6rem",
@@ -507,6 +508,7 @@ export const OwnerDashboard = () => {
 
       {/* Navigation Sub-Tabs */}
       <div
+        className="subtab-row"
         style={{
           display: "flex",
           gap: "0.6rem",
@@ -923,6 +925,7 @@ export const OwnerDashboard = () => {
                   </h4>
 
                   <div
+                    className="slot-grid"
                     style={{
                       display: "grid",
                       gridTemplateColumns: "repeat(4, 1fr)",

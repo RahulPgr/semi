@@ -81,11 +81,12 @@
 }
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   color: var(--text-main);
   background: var(--ink);
   font-family: var(--font-primary);
@@ -441,6 +442,9 @@ img {
 .nav-tab-active-emerald {
   background: var(--orange) !important;
   color: #0a0a0a !important;
+}
+.signin-label-short {
+  display: none;
 }
 .user-actions {
   display: flex;
@@ -974,6 +978,9 @@ tbody tr:hover {
   overflow-y: auto;
 }
 .modal-content {
+  position: relative;
+  padding: 2rem;
+  margin-inline: auto;
   background: var(--ink-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
@@ -1081,58 +1088,306 @@ tbody tr:hover {
     grid-template-columns: 1fr !important;
     padding: 0 !important;
   }
+  .venue-layout {
+    grid-template-columns: 1fr !important;
+  }
 }
+
+/* ---------- Mobile layout (phones) ---------- */
 @media (max-width: 720px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  .container {
+    padding-inline: 1rem;
+  }
+  .section-cream {
+    margin-inline: 0.5rem;
+    border-radius: 24px;
+    padding-block: 2.6rem;
+  }
+  .section-cream > * {
+    padding-inline: 1rem;
+  }
+  .section-dark {
+    padding-block: 2.6rem;
+  }
+  .section-title {
+    font-size: clamp(2rem, 10vw, 3rem);
+  }
+
+  /* Compact sticky header: logo + sign-in on one row, tabs below.
+     No giant pills, nothing cut off at the right edge. */
+  .nav-shell {
+    min-height: 0 !important;
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.5rem !important;
+    gap: 0.45rem 0.75rem !important;
+    flex-wrap: wrap;
+  }
+  .brand-button {
+    gap: 0.55rem !important;
+    min-width: 0;
+  }
+  .brand-logo {
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-size: 1.12rem !important;
+    white-space: nowrap;
+  }
   .brand-subtitle,
   .profile-copy {
     display: none !important;
   }
-  .main-nav {
-    order: 3;
-    width: 100%;
-    margin-left: 0 !important;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 0.3rem;
+  .user-actions {
+    order: 2;
+    margin-left: auto !important;
+    gap: 0.5rem !important;
   }
-  .nav-tab {
+  .signin-button {
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
     white-space: nowrap;
   }
+  .signin-label-full {
+    display: none;
+  }
+  .signin-label-short {
+    display: inline;
+  }
+  .profile-button {
+    padding: 0.25rem !important;
+  }
+  .main-nav {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0 !important;
+    gap: 0.4rem !important;
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding-bottom: 0.15rem;
+  }
+  .nav-tab {
+    min-width: 0;
+    min-height: 40px;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.15;
+    padding: 0.45rem 0.4rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--border-color);
+  }
+  .nav-tab svg {
+    display: none;
+  }
+  .site-header-scrolled .nav-tab {
+    border-color: rgba(10, 10, 10, 0.16);
+  }
+  .site-header-scrolled .nav-tab-active,
+  .site-header-scrolled .nav-tab-active-cyan,
+  .site-header-scrolled .nav-tab-active-emerald {
+    border-color: var(--orange);
+  }
+
+  /* Hero: arrows move down beside the dots so they never overlay CTAs */
+  .hero-section {
+    padding: 1.4rem 0 1.6rem !important;
+    margin-bottom: 0.4rem !important;
+  }
+  .hero-tabs {
+    gap: 0.4rem !important;
+    margin-bottom: 1.3rem !important;
+  }
+  .hero-tabs button {
+    padding: 0.38rem 0.75rem !important;
+    font-size: 0.78rem !important;
+    min-height: 38px;
+  }
+  .hero-grid {
+    gap: 1.7rem !important;
+  }
+  .mega-title {
+    font-size: clamp(2.55rem, 12.8vw, 4.4rem);
+  }
+  .mega-title .line > span {
+    white-space: nowrap;
+  }
+  .hero-cta-row {
+    flex-direction: column;
+    gap: 0.7rem !important;
+  }
+  .hero-cta-row .btn {
+    width: 100%;
+    min-height: 52px;
+    padding: 0.85rem 1rem !important;
+    font-size: 0.88rem !important;
+    white-space: normal;
+    text-align: center;
+  }
+  .hero-arrow {
+    top: auto !important;
+    bottom: 2.35rem;
+    transform: none !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .hero-arrow[aria-label^="Previous"] {
+    left: 0.4rem !important;
+  }
+  .hero-arrow[aria-label^="Next"] {
+    right: 0.4rem !important;
+  }
+  .hero-dots {
+    margin-top: 1.6rem !important;
+    padding-inline: 3.4rem;
+  }
+  .hero-showcase {
+    padding: 1rem !important;
+  }
+  .hero-showcase-foot {
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  .hero-showcase-foot .btn {
+    flex: 1 1 auto;
+  }
+
+  /* Buttons & options set properly */
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    padding: 0.8rem 1.3rem;
+  }
+  .sport-chip {
+    min-height: 42px;
+    padding: 0.55rem 1rem;
+    font-size: 0.76rem;
+  }
+  .eyebrow {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Grids stack; stats stay 2-up */
   .grid-2,
   .grid-3 {
     grid-template-columns: 1fr;
   }
-  .container {
-    padding-inline: 1.1rem;
-  }
-  .service-row {
-    grid-template-columns: 52px 1fr;
-    padding: 1.5rem 0.6rem;
-  }
-  .service-arrow {
-    display: none;
-  }
-  .mega-title {
-    font-size: clamp(3rem, 15vw, 5rem);
-  }
-  .nav-tab {
-    padding: 0.5rem 0.7rem;
-    font-size: 0.74rem;
-  }
-  .btn {
-    padding: 0.8rem 1.4rem;
-  }
-  .marquee {
-    transform: rotate(-1.2deg) scale(1.04);
-  }
-}
-@media (max-width: 480px) {
   .grid-4 {
     grid-template-columns: repeat(2, 1fr);
     gap: 1rem;
   }
+  .footer-links {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+  .slot-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
   .stat-value {
-    font-size: 2.6rem;
+    font-size: 2.5rem;
+  }
+  .service-row {
+    grid-template-columns: 44px 1fr;
+    gap: 0.9rem;
+    padding: 1.4rem 0.4rem;
+  }
+  .service-arrow {
+    display: none;
+  }
+  .service-name {
+    font-size: clamp(1.5rem, 7.5vw, 2.2rem);
+  }
+  .marquee {
+    transform: rotate(-1.2deg) scale(1.04);
+  }
+  .footer-cta-title {
+    font-size: clamp(3rem, 15vw, 5rem);
+  }
+
+  /* Forms & modals fit the screen */
+  .auth-card {
+    padding: 1.6rem 1.25rem !important;
+    border-radius: 24px !important;
+  }
+  .form-input,
+  .form-select,
+  .form-textarea {
+    font-size: 16px; /* stops iOS focus zoom */
+  }
+  .modal-overlay {
+    padding: 0.75rem;
+    align-items: flex-start;
+  }
+  .modal-content {
+    padding: 1.4rem 1.15rem;
+    border-radius: 24px;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+  .chart-card {
+    padding: 1.1rem;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .glass-panel {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .subtab-row {
+    flex-wrap: wrap;
+  }
+  .subtab-row .btn {
+    flex: 1 1 40%;
+    min-width: 0;
+    padding-inline: 0.7rem;
+    font-size: 0.74rem;
+  }
+  .facility-switcher {
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .facility-switcher .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .grid-2 > *,
+  .grid-3 > *,
+  .grid-4 > * {
+    min-width: 0;
+  }
+  .grid-4 .glass-panel {
+    padding: 1rem !important;
+    gap: 0.7rem !important;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-name {
+    font-size: 1.02rem !important;
+  }
+  .nav-tab {
+    font-size: 0.64rem;
+  }
+  .slot-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
 
