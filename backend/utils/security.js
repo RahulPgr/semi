@@ -63,9 +63,17 @@ function verifyPassword(password, storedValue) {
 // serverless instance recycling and the ephemeral /tmp JSON database
 // resetting (the old design stored a token hash in that database, so
 // /api/auth/me 401'd whenever a request landed on a fresh instance).
-// Set SESSION_SECRET in production; the fallback is demo-only.
+// Set SESSION_SECRET in production so tokens verify across instances.
+// The known fallback is local-dev only: in a deployed environment
+// (Vercel / NODE_ENV=production) without SESSION_SECRET we use a random
+// per-instance secret instead, so nobody can forge an Admin token with
+// the public fallback string. Trade-off: without SESSION_SECRET set,
+// tokens may not verify on a different instance and users sign in again.
 const SESSION_SECRET =
-  process.env.SESSION_SECRET || "quickcourt-demo-session-secret-change-me";
+  process.env.SESSION_SECRET ||
+  (process.env.VERCEL || process.env.NODE_ENV === "production"
+    ? crypto.randomBytes(32).toString("base64url")
+    : "quickcourt-demo-session-secret-change-me");
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const signPayload = (payloadPart) =>
@@ -107,8 +115,21 @@ function verifySessionToken(token) {
     const payload = JSON.parse(
       Buffer.from(payloadPart, "base64url").toString("utf8"),
     );
-    if (!payload.sub || !payload.exp) return null;
-    if (payload.exp <= Math.floor(Date.now() / 1000)) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      typeof payload.sub !== "string" ||
+      !payload.sub ||
+      typeof payload.email !== "string" ||
+      !payload.email.includes("@") ||
+      !["User", "Facility Owner", "Admin"].includes(payload.role) ||
+      !Number.isFinite(payload.iat) ||
+      !Number.isFinite(payload.exp) ||
+      payload.iat > now + 60 ||
+      payload.exp <= now ||
+      payload.exp - payload.iat > SESSION_TTL_SECONDS + 60
+    ) {
+      return null;
+    }
     return payload;
   } catch {
     return null;

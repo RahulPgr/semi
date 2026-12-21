@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { todayLocal } from "../../utils/dateUtils";
 import {
   Calendar,
   Clock,
@@ -23,6 +24,17 @@ export const MyBookings = () => {
   const [filterSport, setFilterSport] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
+  const [cancellingId, setCancellingId] = useState(null);
+
+  const handleCancel = async (bookingId) => {
+    if (cancellingId) return;
+    setCancellingId(bookingId);
+    try {
+      await cancelBooking(bookingId);
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const userBookings = bookings.filter(
     (b) =>
@@ -544,7 +556,8 @@ export const MyBookings = () => {
           style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}
         >
           {filteredBookings.map((booking) => {
-            const isFuture = booking.status === "Confirmed";
+            const isFuture =
+              booking.status === "Confirmed" && booking.date >= todayLocal();
             const isSolo = Boolean(
               booking.isSoloMatch ||
               booking.bookingCategory === "Solo" ||
@@ -786,7 +799,7 @@ export const MyBookings = () => {
                   </div>
 
                   <div style={{ display: "flex", gap: "0.5rem" }}>
-                    {booking.isSplitPay && (
+                    {booking.isSplitPay && booking.status === "Confirmed" && (
                       <button
                         type="button"
                         onClick={() => setActiveSplitModalBooking(booking)}
@@ -800,10 +813,13 @@ export const MyBookings = () => {
                     {isFuture && (
                       <button
                         type="button"
-                        onClick={() => cancelBooking(booking.id)}
+                        onClick={() => handleCancel(booking.id)}
+                        disabled={cancellingId === booking.id}
                         className="btn btn-outline-danger btn-sm"
                       >
-                        Cancel
+                        {cancellingId === booking.id
+                          ? "Cancelling..."
+                          : "Cancel"}
                       </button>
                     )}
                   </div>

@@ -10,6 +10,7 @@ export const SplitPayModal = () => {
     showToast,
   } = useApp();
   const [copiedLinkIndex, setCopiedLinkIndex] = useState(null);
+  const [markingEmail, setMarkingEmail] = useState(null);
 
   if (!activeSplitModalBooking) return null;
 
@@ -29,8 +30,14 @@ export const SplitPayModal = () => {
     }
   };
 
-  const handleMarkPaid = (email) => {
-    updateSplitPayStatus(booking.id, email);
+  const handleMarkPaid = async (email) => {
+    if (markingEmail) return;
+    setMarkingEmail(email);
+    try {
+      await updateSplitPayStatus(booking.id, email);
+    } finally {
+      setMarkingEmail(null);
+    }
   };
 
   return (
@@ -41,6 +48,7 @@ export const SplitPayModal = () => {
       >
         <button
           type="button"
+          aria-label="Close"
           onClick={() => setActiveSplitModalBooking(null)}
           style={{
             position: "absolute",
@@ -275,6 +283,7 @@ export const SplitPayModal = () => {
                     <button
                       type="button"
                       onClick={() => handleMarkPaid(player.email)}
+                      disabled={markingEmail === player.email}
                       className="btn btn-primary btn-sm"
                       title="Mark teammate share as paid"
                       style={{

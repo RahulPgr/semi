@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
-import { isPastLocalDate, todayLocal } from "../utils/dateUtils";
+import { addDaysLocal, isPastLocalDate, todayLocal } from "../utils/dateUtils";
 import { Users, X, Plus } from "lucide-react";
 
 export const CreateMatchModal = () => {
@@ -20,11 +20,10 @@ export const CreateMatchModal = () => {
 
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const [selectedCourtId, setSelectedCourtId] = useState("");
-  const [sport, setSport] = useState("Cricket");
   const [date, setDate] = useState(todayStr);
   const [timeSlot, setTimeSlot] = useState("18:00 - 19:00");
-  const [totalCost, setTotalCost] = useState(40);
   const [totalSlots, setTotalSlots] = useState(6);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [skillLevel, setSkillLevel] = useState("Intermediate");
   const [description, setDescription] = useState(
     "Looking for players to complete our session!",
@@ -41,26 +40,35 @@ export const CreateMatchModal = () => {
 
   if (!isCreateMatchModalOpen) return null;
 
-  const parsedCost = Math.max(1, parseFloat(totalCost) || 40);
-  const parsedSlots = Math.max(2, parseInt(totalSlots) || 6);
-  const perPlayerCost = (parsedCost / parsedSlots).toFixed(2);
+  // Sport and cost come from the real court (server derives them too);
+  // a free sport picker previously created e.g. Football matches on
+  // cricket courts, and a free fee field let hosts set any price.
+  const parsedCost = Number(selectedCourt?.pricePerHour || 0);
+  const parsedSlots = Math.min(22, Math.max(2, parseInt(totalSlots, 10) || 6));
+  const perPlayerCost = parsedCost
+    ? (parsedCost / parsedSlots).toFixed(2)
+    : "0.00";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!currentVenue) return;
+    if (isSubmitting) return;
+    if (!currentVenue || !selectedCourt) {
+      showToast("This venue has no courts available for matches yet.", "error");
+      return;
+    }
     if (!date || isPastLocalDate(date)) {
       showToast("Please choose today or a future match date.", "error");
       return;
     }
 
-    const courtObj = selectedCourt;
-
+    setIsSubmitting(true);
     try {
       await createOpenMatch({
         venueId: currentVenue.id,
         venueName: currentVenue.name,
-        courtName: courtObj ? courtObj.name : `${sport} Court 1`,
-        sport,
+        courtId: selectedCourt.id,
+        courtName: selectedCourt.name,
+        sport: selectedCourt.sport,
         date,
         timeSlot,
         totalCost: parsedCost,
@@ -70,6 +78,8 @@ export const CreateMatchModal = () => {
       });
     } catch {
       // AppContext already shows the server error as a toast.
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -78,6 +88,7 @@ export const CreateMatchModal = () => {
       <div className="modal-content animate-fade" style={{ maxWidth: "560px" }}>
         <button
           type="button"
+          aria-label="Close"
           onClick={() => setIsCreateMatchModalOpen(false)}
           style={{
             position: "absolute",
@@ -134,8 +145,6 @@ export const CreateMatchModal = () => {
               onChange={(e) => {
                 setSelectedVenueId(e.target.value);
                 setSelectedCourtId("");
-                const v = venues.find((venue) => venue.id === e.target.value);
-                if (v && v.sports?.length > 0) setSport(v.sports[0]);
               }}
             >
               {approvedVenues.map((v) => (
@@ -166,17 +175,12 @@ export const CreateMatchModal = () => {
           <div className="grid-2">
             <div className="form-group">
               <label className="form-label">Sport Category</label>
-              <select
-                className="form-select"
-                value={sport}
-                onChange={(e) => setSport(e.target.value)}
-              >
-                <option value="Cricket">Cricket</option>
-                <option value="Football">Football</option>
-                <option value="Pickleball">Pickleball</option>
-                <option value="Badminton">Badminton</option>
-                <option value="Kabaddi">Kabaddi</option>
-              </select>
+              <input
+                type="text"
+                className="form-input"
+                value={selectedCourt?.sport || "No court available"}
+                readOnly
+              />
             </div>
 
             <div className="form-group">
@@ -204,6 +208,7 @@ export const CreateMatchModal = () => {
                 className="form-input"
                 value={date}
                 min={todayLocal()}
+                max={addDaysLocal(365)}
                 onChange={(e) => setDate(e.target.value)}
                 required
               />
@@ -234,9 +239,8 @@ export const CreateMatchModal = () => {
               <input
                 type="number"
                 className="form-input"
-                value={totalCost}
-                onChange={(e) => setTotalCost(e.target.value)}
-                min="10"
+                value={parsedCost || ""}
+                readOnly
                 required
               />
             </div>
@@ -306,10 +310,12 @@ export const CreateMatchModal = () => {
             </button>
             <button
               type="submit"
+              disabled={isSubmitting || !selectedCourt}
               className="btn btn-primary"
               style={{ flex: 2 }}
             >
-              <Plus size={16} /> Publish Open Match
+              <Plus size={16} />{" "}
+              {isSubmitting ? "Publishing..." : "Publish Open Match"}
             </button>
           </div>
         </form>

@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
-import { isPastLocalDate, todayLocal } from "../../utils/dateUtils";
+import {
+  addDaysLocal,
+  isPastLocalDate,
+  todayLocal,
+} from "../../utils/dateUtils";
 import {
   MapPin,
   Star,
@@ -34,27 +38,16 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
   const [isSplitPayEnabled, setIsSplitPayEnabled] = useState(false);
   const [teammates, setTeammates] = useState([]);
   const [newEmail, setNewEmail] = useState("");
+  const [isBooking, setIsBooking] = useState(false);
 
   const venue = venues.find((item) => item.id === venueId);
-  const venueCourts = courts.filter((court) => court.venueId === venueId);
-  const effectiveCourts =
-    venueCourts.length > 0
-      ? venueCourts
-      : [
-          {
-            id: `c_${venueId}_1`,
-            venueId,
-            name: `${venue?.sports?.[0] || "Main"} Court 1`,
-            sport: venue?.sports?.[0] || "Sports",
-            pricePerHour: venue?.startingPrice || 35,
-            operatingHours: venue?.operatingHours || "06:00 - 23:00",
-            status: "Available",
-            blockedSlots: [],
-          },
-        ];
+  // Only real courts are bookable. A synthetic fallback court let users
+  // "book" courts that do not exist at newly approved venues.
+  const effectiveCourts = courts.filter((court) => court.venueId === venueId);
   const activeCourt =
     effectiveCourts.find((court) => court.id === selectedCourtId) ||
-    effectiveCourts[0];
+    effectiveCourts[0] ||
+    null;
   const pricePerHour = Number(
     activeCourt?.pricePerHour ?? venue?.startingPrice ?? 30,
   );
@@ -68,19 +61,38 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
     "20:00 - 21:00",
     "21:00 - 22:00",
   ];
-  const bookedSlots = bookings
-    .filter(
+  const slotRange = (value) => {
+    const match = /^(\d{2}):(\d{2}) - (\d{2}):(\d{2})$/.exec(value || "");
+    return match
+      ? {
+          start: Number(match[1]) * 60 + Number(match[2]),
+          end: Number(match[3]) * 60 + Number(match[4]),
+        }
+      : null;
+  };
+  const overlaps = (a, b) => {
+    const left = slotRange(a);
+    const right = slotRange(b);
+    return left && right && left.start < right.end && right.start < left.end;
+  };
+  // Overlap-aware: an 18:30 - 19:30 booking must block both hourly
+  // slots it touches, not only an exact string match.
+  const bookedSlots = timeSlots.filter((slot) =>
+    bookings.some(
       (booking) =>
         booking.venueId === venueId &&
         booking.courtName === (activeCourt?.name || "") &&
         booking.date === selectedDate &&
-        booking.status !== "Cancelled",
-    )
-    .map((booking) => booking.timeSlot);
-  const unavailableSlots = new Set([
-    ...bookedSlots,
-    ...(activeCourt?.blockedSlots || []),
-  ]);
+        booking.status !== "Cancelled" &&
+        overlaps(booking.timeSlot, slot),
+    ),
+  );
+  const blockedSlots = timeSlots.filter((slot) =>
+    (activeCourt?.blockedSlots || []).some((blocked) =>
+      overlaps(blocked, slot),
+    ),
+  );
+  const unavailableSlots = new Set([...bookedSlots, ...blockedSlots]);
   const effectiveSelectedSlot = unavailableSlots.has(selectedSlot)
     ? timeSlots.find((slot) => !unavailableSlots.has(slot)) || ""
     : selectedSlot;
@@ -139,6 +151,10 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
       showToast("That teammate is already added.", "error");
       return;
     }
+    if (teammates.length >= 20) {
+      showToast("Split-pay supports at most 20 teammates.", "error");
+      return;
+    }
     setTeammates((prev) => [...prev, email]);
     setNewEmail("");
   };
@@ -148,6 +164,21 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
   };
 
   const handleConfirmBooking = async () => {
+    if (isBooking) return;
+    if (!activeCourt) {
+      showToast(
+        "This venue has no bookable courts yet. Please check back soon.",
+        "error",
+      );
+      return;
+    }
+    if (isSplitPayEnabled && teammates.length === 0) {
+      showToast(
+        "Add at least one split-pay teammate, or turn split-pay off.",
+        "error",
+      );
+      return;
+    }
     if (!currentUser) {
       showToast("Please sign in to complete your court booking.", "error");
       onNavigateTab("auth");
@@ -172,12 +203,14 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
       return;
     }
 
+    setIsBooking(true);
     try {
       const created = await addBooking({
         venueId: venue.id,
         venueName: venue.name,
-        courtName: activeCourt ? activeCourt.name : "Court 1",
-        sport: activeCourt ? activeCourt.sport : venue.sports[0],
+        courtId: activeCourt.id,
+        courtName: activeCourt.name,
+        sport: activeCourt.sport,
         date: selectedDate,
         timeSlot: effectiveSelectedSlot,
         totalPrice: pricePerHour,
@@ -192,6 +225,8 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
       onNavigateTab("bookings");
     } catch (err) {
       showToast(err.message || "Failed to complete booking", "error");
+    } finally {
+      setIsBooking(false);
     }
   };
 
@@ -558,7 +593,11 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               className="form-select"
               value={activeCourt?.id || ""}
               onChange={(e) => setSelectedCourtId(e.target.value)}
+              disabled={effectiveCourts.length === 0}
             >
+              {effectiveCourts.length === 0 && (
+                <option value="">No courts available yet</option>
+              )}
               {effectiveCourts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} (${c.pricePerHour}/hr)
@@ -574,6 +613,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               className="form-input"
               value={selectedDate}
               min={todayLocal()}
+              max={addDaysLocal(365)}
               onChange={(e) => setSelectedDate(e.target.value)}
             />
           </div>
@@ -602,7 +642,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               }}
             >
               {timeSlots.map((slot) => {
-                const isBlocked = activeCourt?.blockedSlots?.includes(slot);
+                const isBlocked = blockedSlots.includes(slot);
                 const isBooked = bookedSlots.includes(slot);
                 const isSelected = effectiveSelectedSlot === slot;
                 const isDisabled = isBlocked || isBooked;
@@ -839,6 +879,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
           <button
             type="button"
             onClick={handleConfirmBooking}
+            disabled={isBooking || !activeCourt}
             className="btn btn-primary"
             style={{
               width: "100%",
@@ -850,7 +891,12 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               fontWeight: 700,
             }}
           >
-            <CreditCard size={18} /> Confirm Booking
+            <CreditCard size={18} />{" "}
+            {isBooking
+              ? "Confirming..."
+              : activeCourt
+                ? "Confirm Booking"
+                : "No Courts Available Yet"}
           </button>
         </div>
       </div>

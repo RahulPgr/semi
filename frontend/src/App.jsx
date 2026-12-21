@@ -113,7 +113,7 @@ const AppContent = () => {
       if (!target || target.nodeType !== 1) return true;
       if (
         target.closest(
-          'input, textarea, select, [contenteditable="true"], .modal-overlay, .hero-shell, [data-no-tab-swipe="true"], table',
+          'input, textarea, select, button, a, [role="button"], [contenteditable="true"], .modal-overlay, .hero-shell, [data-no-tab-swipe="true"], table',
         )
       ) {
         return true;
@@ -155,11 +155,18 @@ const AppContent = () => {
       updateTab(tabOrder[nextIndex], null);
     };
 
+    const onTouchCancel = () => {
+      start = null;
+    };
     document.addEventListener("touchstart", onTouchStart, { passive: true });
     document.addEventListener("touchend", onTouchEnd, { passive: true });
+    document.addEventListener("touchcancel", onTouchCancel, {
+      passive: true,
+    });
     return () => {
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchcancel", onTouchCancel);
     };
   }, [activeTab, currentUser?.role]);
 
@@ -424,7 +431,9 @@ const AppContent = () => {
       case "bookings":
         return <MyBookings />;
       case "profile":
-        return <UserProfile />;
+        // Key by user so profile form state never carries over when
+        // signing in as a different account without unmounting.
+        return <UserProfile key={currentUser?.id || "guest"} />;
       case "auth":
         return <AuthPage />;
       case "owner-dashboard":

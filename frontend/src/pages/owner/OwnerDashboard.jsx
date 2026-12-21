@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { localDateString, todayLocal } from "../../utils/dateUtils";
 import {
   SimpleBarChart,
   PeakHoursHeatmap,
@@ -30,6 +31,7 @@ export const OwnerDashboard = () => {
     updateCourt,
     deleteCourt,
     blockCourtSlot,
+    showToast,
   } = useApp();
 
   const ownerVenues = venues.filter(
@@ -39,9 +41,7 @@ export const OwnerDashboard = () => {
   const [activeVenueId, setActiveVenueId] = useState(ownerVenues[0]?.id || "");
   const [activeTabSection, setActiveTabSection] = useState("analytics"); // 'analytics', 'calendar', 'courts', 'slots'
   const [trendTimeframe, setTrendTimeframe] = useState("Daily"); // 'Daily', 'Weekly', 'Monthly'
-  const [calendarDate, setCalendarDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [calendarDate, setCalendarDate] = useState(todayLocal());
 
   // Modals
   const [isAddFacilityModalOpen, setIsAddFacilityModalOpen] = useState(false);
@@ -80,7 +80,7 @@ export const OwnerDashboard = () => {
   const dailyTrendsData = Array.from({ length: 7 }, (_, offset) => {
     const date = new Date();
     date.setDate(date.getDate() - (6 - offset));
-    const key = date.toISOString().split("T")[0];
+    const key = localDateString(date);
     return {
       day: date.toLocaleDateString(undefined, { weekday: "short" }),
       revenue: revenueFor((booking) => booking.date === key),
@@ -91,8 +91,8 @@ export const OwnerDashboard = () => {
     end.setDate(end.getDate() - (3 - offset) * 7);
     const start = new Date(end);
     start.setDate(start.getDate() - 6);
-    const startKey = start.toISOString().split("T")[0];
-    const endKey = end.toISOString().split("T")[0];
+    const startKey = localDateString(start);
+    const endKey = localDateString(end);
     return {
       day: `Week ${offset + 1}`,
       revenue: revenueFor(
@@ -103,7 +103,7 @@ export const OwnerDashboard = () => {
   const monthlyTrendsData = Array.from({ length: 6 }, (_, offset) => {
     const date = new Date();
     date.setMonth(date.getMonth() - (5 - offset), 1);
-    const key = date.toISOString().slice(0, 7);
+    const key = localDateString(date).slice(0, 7);
     return {
       day: date.toLocaleDateString(undefined, { month: "short" }),
       revenue: revenueFor((booking) => booking.date?.startsWith(key)),
@@ -159,7 +159,11 @@ export const OwnerDashboard = () => {
 
   const handleUpdateFacility = (e) => {
     e.preventDefault();
-    if (!facName || !facLocation || !activeVenue) return;
+    if (!facName.trim() || !facLocation.trim() || !activeVenue) return;
+    if (!(parseFloat(facPrice) > 0)) {
+      showToast("Starting price must be greater than zero.", "error");
+      return;
+    }
     updateFacility(activeVenue.id, {
       name: facName,
       address: facLocation,
@@ -194,7 +198,11 @@ export const OwnerDashboard = () => {
 
   const handleUpdateCourt = (e) => {
     e.preventDefault();
-    if (!courtNameInput || !editingCourt) return;
+    if (!courtNameInput.trim() || !editingCourt) return;
+    if (!(parseFloat(courtPriceInput) > 0)) {
+      showToast("Court price must be greater than zero.", "error");
+      return;
+    }
     updateCourt(editingCourt.id, {
       name: courtNameInput,
       sport: courtSportInput,
@@ -211,7 +219,11 @@ export const OwnerDashboard = () => {
 
   const handleCreateFacility = (e) => {
     e.preventDefault();
-    if (!facName || !facLocation) return;
+    if (!facName.trim() || !facLocation.trim()) return;
+    if (!(parseFloat(facPrice) > 0)) {
+      showToast("Starting price must be greater than zero.", "error");
+      return;
+    }
     addFacility({
       name: facName,
       address: facLocation,
@@ -232,7 +244,11 @@ export const OwnerDashboard = () => {
 
   const handleCreateCourt = (e) => {
     e.preventDefault();
-    if (!courtNameInput || !activeVenue) return;
+    if (!courtNameInput.trim() || !activeVenue) return;
+    if (!(parseFloat(courtPriceInput) > 0)) {
+      showToast("Court price must be greater than zero.", "error");
+      return;
+    }
     addCourt({
       venueId: activeVenue.id,
       name: courtNameInput,
@@ -971,6 +987,7 @@ export const OwnerDashboard = () => {
           <div className="modal-content animate-fade">
             <button
               type="button"
+              aria-label="Close"
               onClick={() => setIsAddFacilityModalOpen(false)}
               style={{
                 position: "absolute",
@@ -1081,6 +1098,7 @@ export const OwnerDashboard = () => {
           >
             <button
               type="button"
+              aria-label="Close"
               onClick={() => setIsAddCourtModalOpen(false)}
               style={{
                 position: "absolute",
@@ -1150,6 +1168,7 @@ export const OwnerDashboard = () => {
           <div className="modal-content animate-fade">
             <button
               type="button"
+              aria-label="Close"
               onClick={() => setIsEditFacilityModalOpen(false)}
               style={{
                 position: "absolute",
@@ -1260,6 +1279,7 @@ export const OwnerDashboard = () => {
           >
             <button
               type="button"
+              aria-label="Close"
               onClick={() => setEditingCourt(null)}
               style={{
                 position: "absolute",

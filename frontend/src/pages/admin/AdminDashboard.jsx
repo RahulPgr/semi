@@ -612,6 +612,7 @@ export const AdminDashboard = () => {
           >
             <button
               type="button"
+              aria-label="Close"
               onClick={() => setSelectedFacilityForReview(null)}
               style={{
                 position: "absolute",

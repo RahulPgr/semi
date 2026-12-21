@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
+import { todayLocal } from "../../utils/dateUtils";
 import {
   Users,
   Plus,
@@ -15,8 +16,12 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
 
   const [sportFilter, setSportFilter] = useState("All");
   const [skillFilter, setSkillFilter] = useState("All");
+  const [joiningId, setJoiningId] = useState(null);
 
   const filteredMatches = openMatches.filter((m) => {
+    // Past and cancelled matches are not joinable; don't list them.
+    if (!["Open", "Filled"].includes(m.status)) return false;
+    if (m.date && m.date < todayLocal()) return false;
     const matchesSport =
       sportFilter === "All" ||
       (m.sport &&
@@ -28,15 +33,19 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
   });
 
   const handleJoinMatch = async (matchId) => {
+    if (joiningId) return;
     if (!currentUser) {
       showToast("Please sign in to join open solo matches.", "info");
       if (onNavigateTab) onNavigateTab("auth");
       return;
     }
+    setJoiningId(matchId);
     try {
       await joinOpenMatch(matchId);
     } catch (err) {
       showToast(err.message || "Failed to join match", "error");
+    } finally {
+      setJoiningId(null);
     }
   };
 
@@ -455,10 +464,12 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
                     <button
                       type="button"
                       onClick={() => handleJoinMatch(match.id)}
+                      disabled={joiningId === match.id}
                       className="btn btn-accent btn-sm"
                       style={{ fontWeight: 700 }}
                     >
-                      <DollarSign size={14} /> RSVP & Pay $
+                      <DollarSign size={14} />{" "}
+                      {joiningId === match.id ? "Joining..." : "RSVP & Pay $"}
                       {Number(match.perPlayerPrice || 0).toFixed(2)}
                     </button>
                   )}

@@ -354,6 +354,7 @@ export const UserManagement = () => {
           >
             <button
               type="button"
+              aria-label="Close"
               onClick={() => setSelectedUserHistory(null)}
               style={{
                 position: "absolute",

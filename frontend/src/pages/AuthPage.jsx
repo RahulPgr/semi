@@ -362,6 +362,7 @@ export const AuthPage = () => {
                   id="password"
                   autoComplete={isSignUp ? "new-password" : "current-password"}
                   minLength={isSignUp ? 8 : undefined}
+                  maxLength={128}
                   className="form-input"
                   placeholder={
                     isSignUp ? "At least 8 characters" : "Enter your password"
@@ -373,6 +374,7 @@ export const AuthPage = () => {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                   style={{
                     position: "absolute",

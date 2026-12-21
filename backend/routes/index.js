@@ -44,16 +44,32 @@ const cleanString = (value, { max = 300, required = false } = {}) => {
 };
 
 const cleanEmail = (value) => {
-  const email = cleanString(value, { max: 254 }).toLowerCase();
+  if (typeof value !== "string" || value.trim().length > 254) return null;
+  const email = value.trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 };
 
+// Strict numbers only: Number(null)===0, Number(true)===1 and
+// Number([100])===100 previously let null/boolean/array prices through.
 const cleanNumber = (value, { min = 0, max = 1000000 } = {}) => {
+  if (
+    typeof value !== "number" &&
+    !(typeof value === "string" && value.trim() !== "")
+  ) {
+    return null;
+  }
   const number = Number(value);
   return Number.isFinite(number) && number >= min && number <= max
     ? number
     : null;
 };
+
+const roundMoney = (value) => Math.round(value * 100) / 100;
+const normalizeName = (value) =>
+  String(value || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
 
 const cleanStringArray = (value, { maxItems = 20, maxLength = 80 } = {}) => {
   const values = Array.isArray(value)
@@ -96,6 +112,128 @@ const isPastDate = (value) =>
   isValidDate(value) && value < new Date().toISOString().split("T")[0];
 
 const makeId = (prefix) => `${prefix}_${crypto.randomUUID()}`;
+
+const isTooFarFuture = (value) => {
+  const limit = new Date();
+  limit.setUTCDate(limit.getUTCDate() + 365);
+  return value > limit.toISOString().split("T")[0];
+};
+
+// Strict "HH:MM - HH:MM" slots (24:00 allowed as end). Rejects bogus
+// slots like "99:99 - 00:00", end<=start, and >4h mega-bookings.
+const parseTimeSlot = (value) => {
+  const match = /^(\d{2}):(\d{2}) - (\d{2}):(\d{2})$/.exec(value || "");
+  if (!match) return null;
+  const [, sh, sm, eh, em] = match.map(Number);
+  if (sm > 59 || em > 59 || sh > 23 || eh > 24 || (eh === 24 && em !== 0)) {
+    return null;
+  }
+  const start = sh * 60 + sm;
+  const end = eh * 60 + em;
+  if (end <= start || end - start > 240) return null;
+  return { start, end, hours: (end - start) / 60 };
+};
+
+const slotsOverlap = (a, b) => a && b && a.start < b.end && b.start < a.end;
+
+// Court operatingHours are stored as "06:00 - 23:00" (some "05:00 - 24:00").
+// If parseable, the booked slot must fit inside; legacy free-text hours
+// are left unenforced rather than blocking every booking.
+const slotWithinOperatingHours = (court, slot) => {
+  const match = /^(\d{2}):(\d{2}) - (\d{2}):(\d{2})$/.exec(
+    court.operatingHours || "",
+  );
+  if (!match) return true;
+  const open = Number(match[1]) * 60 + Number(match[2]);
+  const close = Number(match[3]) * 60 + Number(match[4]);
+  if (close <= open) return true;
+  return slot.start >= open && slot.end <= close;
+};
+
+// Resolve the real court for a booking/match: by courtId when sent,
+// else by (case/space-insensitive) courtName within the venue. Fake
+// courts, sport mismatches, maintenance courts and blocked slots are
+// rejected here so price/occupancy can be derived server-side.
+async function resolveBookableCourt(venue, body, slot) {
+  const courts = await Court.find({ venueId: venue.id });
+  const courtId = cleanString(body.courtId, { max: 100 });
+  const courtName = cleanString(body.courtName, { max: 160, required: true });
+  const court = courtId
+    ? courts.find((item) => item.id === courtId)
+    : courts.find(
+        (item) => normalizeName(item.name) === normalizeName(courtName),
+      );
+  if (!court) {
+    throw httpError(
+      400,
+      "Select a court that belongs to this venue. This venue may not have bookable courts yet.",
+    );
+  }
+  const sport = cleanString(body.sport, { max: 40 });
+  if (sport && sport !== court.sport) {
+    throw httpError(400, `${court.name} is a ${court.sport} court.`);
+  }
+  if (court.status && court.status !== "Available") {
+    throw httpError(409, `${court.name} is currently ${court.status}.`);
+  }
+  if (!slotWithinOperatingHours(court, slot)) {
+    throw httpError(
+      400,
+      `Time slot is outside court hours (${court.operatingHours}).`,
+    );
+  }
+  const blocked = (court.blockedSlots || []).some((blockedSlot) => {
+    const parsed = parseTimeSlot(blockedSlot);
+    return parsed
+      ? slotsOverlap(parsed, slot)
+      : normalizeName(blockedSlot) ===
+          normalizeName(cleanString(body.timeSlot, { max: 40 }));
+  });
+  if (blocked) {
+    throw httpError(409, "This time slot is blocked by the facility.");
+  }
+  return court;
+}
+
+// Exact-cent split: everyone pays floor(total/n), host absorbs the
+// remainder cents so shares always sum to the total (100/3 previously
+// produced 33.333... x3).
+const splitShares = (totalPrice, count) => {
+  const totalCents = Math.round(totalPrice * 100);
+  const baseCents = Math.floor(totalCents / count);
+  return Array.from({ length: count }, (_, index) =>
+    index === 0
+      ? (totalCents - baseCents * (count - 1)) / 100
+      : baseCents / 100,
+  );
+};
+
+// Serialize mutations in-process: check-then-create sequences (booking
+// occupancy, match join, duplicate registration) must not interleave.
+// The JSON store is single-instance, so a promise chain is enough.
+let writeChain = Promise.resolve();
+router.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  let release;
+  const acquired = new Promise((resolve) => {
+    release = resolve;
+  });
+  const previous = writeChain;
+  writeChain = previous.then(() => acquired);
+  previous.then(() => {
+    let released = false;
+    const done = () => {
+      if (!released) {
+        released = true;
+        release();
+      }
+    };
+    res.once("finish", done);
+    res.once("close", done);
+    next();
+  });
+  return undefined;
+});
 
 async function seedDatabase() {
   const [
@@ -191,23 +329,39 @@ async function loadCurrentUser(req, { required = false } = {}) {
 }
 
 // Brute-force guard for credential endpoints (per instance; a shared
-// store would be needed for strict global limits in production).
-const authAttempts = new Map();
-const rateLimitAuth = (req, _res, next) => {
+// store would be needed for strict global limits in production). Only
+// FAILED attempts count: previously 20 successful logins in 15 minutes
+// locked a legitimate demo user out with 429.
+const authFailures = new Map();
+const rateLimitAuth = (req, res, next) => {
   const key = `${req.ip || "unknown"}:${cleanEmail(bodyOf(req).email) || ""}`;
   const now = Date.now();
   const windowMs = 15 * 60 * 1000;
-  const attempts = (authAttempts.get(key) || []).filter(
+  const failures = (authFailures.get(key) || []).filter(
     (time) => now - time < windowMs,
   );
-  if (attempts.length >= 20) {
+  authFailures.set(key, failures);
+  if (failures.length >= 20) {
     return next(
       httpError(429, "Too many attempts. Please try again in 15 minutes."),
     );
   }
-  attempts.push(now);
-  authAttempts.set(key, attempts);
-  if (authAttempts.size > 5000) authAttempts.clear();
+  res.once("finish", () => {
+    if (res.statusCode >= 400 && res.statusCode !== 429) {
+      failures.push(Date.now());
+      authFailures.set(key, failures);
+      // Bound memory without wiping everyone's counters (which would
+      // hand an attacker a fresh allowance).
+      if (authFailures.size > 5000) {
+        for (const [mapKey, times] of authFailures) {
+          if (authFailures.size <= 4000) break;
+          if (!times.length) authFailures.delete(mapKey);
+        }
+      }
+    } else if (res.statusCode < 300) {
+      authFailures.delete(key);
+    }
+  });
   return next();
 };
 
@@ -244,6 +398,32 @@ async function getCourtOr404(id) {
   const court = await Court.findOne({ id });
   if (!court) throw httpError(404, "Court not found");
   return court;
+}
+
+// Future confirmed bookings / open matches that would be orphaned by
+// deleting (or rejecting) a venue or court.
+async function futureCommitments({ venueId, courtName }) {
+  const today = new Date().toISOString().split("T")[0];
+  const [bookings, matches] = await Promise.all([
+    Booking.find({ venueId }),
+    OpenMatch.find({ venueId }),
+  ]);
+  const sameCourt = (record) =>
+    !courtName || normalizeName(record.courtName) === normalizeName(courtName);
+  return {
+    bookings: bookings.filter(
+      (booking) =>
+        sameCourt(booking) &&
+        booking.status === "Confirmed" &&
+        booking.date >= today,
+    ),
+    matches: matches.filter(
+      (match) =>
+        sameCourt(match) &&
+        ["Open", "Filled"].includes(match.status) &&
+        match.date >= today,
+    ),
+  };
 }
 
 async function requireVenueManager(req, venue) {
@@ -390,6 +570,7 @@ router.patch(
     }
     const target = await User.findOne({ id: req.params.id });
     if (!target) throw httpError(404, "User not found");
+    if (target.status === status) return res.json(sanitizeUser(target));
     if (target.role === "Admin" && status === "Banned") {
       throw httpError(400, "Administrator accounts cannot be banned here.");
     }
@@ -420,8 +601,12 @@ router.patch(
       updates.name = cleanString(body.name, { max: 100, required: true });
       if (!updates.name) throw httpError(400, "Name is required.");
     }
-    if (body.phone !== undefined)
+    if (body.phone !== undefined) {
       updates.phone = cleanString(body.phone, { max: 30 });
+      if (updates.phone && !/^[+\d][\d\s()-]{4,29}$/.test(updates.phone)) {
+        throw httpError(400, "Phone number is invalid.");
+      }
+    }
     if (body.avatar !== undefined) {
       updates.avatar = cleanUrl(body.avatar);
       if (!updates.avatar)
@@ -434,6 +619,9 @@ router.patch(
     }
     if (body.companyName !== undefined) {
       updates.companyName = cleanString(body.companyName, { max: 120 });
+    }
+    if (Object.keys(updates).length === 0) {
+      throw httpError(400, "No profile changes were provided.");
     }
     let user = await User.findOneAndUpdate(
       { id: req.currentUser.id },
@@ -463,7 +651,7 @@ router.post(
     const body = bodyOf(req);
     const email = cleanEmail(body.email);
     const password = typeof body.password === "string" ? body.password : "";
-    if (!email || !password)
+    if (!email || !password || password.length > 128)
       throw httpError(400, "Email and password are required.");
 
     const user = await User.findOne({ email });
@@ -506,11 +694,18 @@ router.post(
     const email = cleanEmail(body.email);
     const password = typeof body.password === "string" ? body.password : "";
     const role = REGISTERABLE_ROLES.includes(body.role) ? body.role : "User";
-    if (!name || !email || password.length < 8) {
+    if (!name || !email || password.length < 8 || password.length > 128) {
       throw httpError(
         400,
-        "Name, a valid email, and a password of at least 8 characters are required.",
+        "Name, a valid email, and a password of 8-128 characters are required.",
       );
+    }
+    const phone = cleanString(body.phone, { max: 30 });
+    if (phone && !/^[+\d][\d\s()-]{4,29}$/.test(phone)) {
+      throw httpError(400, "Phone number is invalid.");
+    }
+    if (body.avatar && !cleanUrl(body.avatar)) {
+      throw httpError(400, "Avatar must be a valid image URL.");
     }
     if (await User.findOne({ email })) {
       throw httpError(409, "User with this email already exists.");
@@ -528,7 +723,7 @@ router.post(
       role,
       status: "Active",
       avatar,
-      phone: cleanString(body.phone, { max: 30 }) || "+1 555-0100",
+      phone: phone || "+1 555-0100",
       favoriteSports: cleanStringArray(body.favoriteSports).filter((sport) =>
         SPORTS.includes(sport),
       ),
@@ -580,26 +775,40 @@ const venuePayload = (body, { partial = false } = {}) => {
     payload.sports = cleanStringArray(body.sports).filter((sport) =>
       SPORTS.includes(sport),
     );
-    if (!partial && payload.sports.length === 0) payload.sports = ["Badminton"];
+    if (payload.sports.length === 0) {
+      // A partial update with no valid sport previously wiped the
+      // venue's sports list; creation keeps the Badminton default.
+      if (partial) throw httpError(400, "Select at least one supported sport.");
+      payload.sports = ["Badminton"];
+    }
   }
   if (body.startingPrice !== undefined || !partial) {
-    payload.startingPrice = cleanNumber(body.startingPrice ?? 0, {
+    payload.startingPrice = cleanNumber(body.startingPrice ?? 40, {
+      min: 0.01,
       max: 100000,
     });
     if (payload.startingPrice === null)
-      throw httpError(400, "Starting price is invalid.");
+      throw httpError(400, "Starting price must be greater than zero.");
+    payload.startingPrice = roundMoney(payload.startingPrice);
   }
   if (body.image !== undefined || !partial) {
-    payload.image = cleanUrl(body.image) || venueImages.Arena;
+    if (body.image && !cleanUrl(body.image)) {
+      throw httpError(400, "Venue image must be a valid image URL.");
+    }
+    if (cleanUrl(body.image)) payload.image = cleanUrl(body.image);
+    else if (!partial) payload.image = venueImages.Arena;
   }
   if (body.photos !== undefined || !partial) {
-    const photos = (Array.isArray(body.photos) ? body.photos : [])
+    const rawPhotos = Array.isArray(body.photos) ? body.photos : [];
+    const photos = rawPhotos
       .map((photo) => cleanUrl(photo))
       .filter(Boolean)
       .slice(0, 8);
-    payload.photos = photos.length
-      ? photos
-      : [payload.image || venueImages.Arena];
+    if (partial && rawPhotos.length > 0 && photos.length === 0) {
+      throw httpError(400, "Venue photos must be valid image URLs.");
+    }
+    if (photos.length) payload.photos = photos;
+    else if (!partial) payload.photos = [payload.image || venueImages.Arena];
   }
   if (body.amenities !== undefined || !partial) {
     payload.amenities = cleanStringArray(body.amenities);
@@ -639,10 +848,29 @@ router.put(
   requireAuth,
   asyncHandler(async (req, res) => {
     const venue = await getVenueOr404(req.params.id);
-    await requireVenueManager(req, venue);
+    const user = await requireVenueManager(req, venue);
+    const payload = venuePayload(bodyOf(req), { partial: true });
+    if (Object.keys(payload).length === 0) {
+      throw httpError(400, "No venue changes were provided.");
+    }
+    if (user.role !== "Admin") {
+      // Bait-and-switch guard: renaming/relocating an approved venue
+      // sends it back for review. Editing a rejected venue resubmits it
+      // (previously rejected venues were stuck forever).
+      const identityChanged =
+        (payload.name !== undefined && payload.name !== venue.name) ||
+        (payload.address !== undefined && payload.address !== venue.address);
+      if (venue.status === "Approved" && identityChanged) {
+        payload.status = "Pending";
+        payload.adminComments = "";
+      } else if (venue.status === "Rejected") {
+        payload.status = "Pending";
+        payload.adminComments = "";
+      }
+    }
     const updated = await Venue.findOneAndUpdate(
       { id: venue.id },
-      { $set: venuePayload(bodyOf(req), { partial: true }) },
+      { $set: payload },
       { new: true },
     );
     res.json(updated);
@@ -655,6 +883,15 @@ router.delete(
   asyncHandler(async (req, res) => {
     const venue = await getVenueOr404(req.params.id);
     await requireVenueManager(req, venue);
+    const { bookings, matches } = await futureCommitments({
+      venueId: venue.id,
+    });
+    if (bookings.length || matches.length) {
+      throw httpError(
+        409,
+        "This venue has upcoming bookings or open matches. Cancel them before deleting the venue.",
+      );
+    }
     await Venue.deleteOne({ id: venue.id });
     await Court.deleteMany({ venueId: venue.id });
     res.json({ message: "Venue and associated courts deleted successfully" });
@@ -664,9 +901,8 @@ router.delete(
 const courtPayload = (body, { partial = false } = {}) => {
   const payload = {};
   if (body.name !== undefined || !partial) {
-    payload.name = cleanString(body.name, { max: 140, required: !partial });
-    if (!partial && !payload.name)
-      throw httpError(400, "Court details are incomplete.");
+    payload.name = cleanString(body.name, { max: 140, required: true });
+    if (!payload.name) throw httpError(400, "Court name is required.");
   }
   if (body.sport !== undefined || !partial) {
     payload.sport = cleanString(body.sport, { max: 40 });
@@ -674,13 +910,35 @@ const courtPayload = (body, { partial = false } = {}) => {
       throw httpError(400, "Select a supported sport.");
   }
   if (body.pricePerHour !== undefined || !partial) {
-    payload.pricePerHour = cleanNumber(body.pricePerHour ?? 0, { max: 100000 });
+    payload.pricePerHour = cleanNumber(body.pricePerHour, {
+      min: 0.01,
+      max: 100000,
+    });
     if (payload.pricePerHour === null)
-      throw httpError(400, "Court price is invalid.");
+      throw httpError(400, "Court price must be greater than zero.");
+    payload.pricePerHour = roundMoney(payload.pricePerHour);
   }
   if (body.operatingHours !== undefined || !partial) {
-    payload.operatingHours =
-      cleanString(body.operatingHours, { max: 80 }) || "06:00 - 23:00";
+    const hours = cleanString(body.operatingHours, { max: 80 });
+    if (hours && !parseTimeSlot(hours) && hours !== "00:00 - 24:00") {
+      // parseTimeSlot caps duration at 4h, so validate range manually:
+      const range = /^(\d{2}):(\d{2}) - (\d{2}):(\d{2})$/.exec(hours);
+      const validRange =
+        range &&
+        Number(range[2]) <= 59 &&
+        Number(range[4]) <= 59 &&
+        Number(range[1]) <= 23 &&
+        Number(range[3]) <= 24 &&
+        Number(range[3]) * 60 + Number(range[4]) >
+          Number(range[1]) * 60 + Number(range[2]);
+      if (!validRange) {
+        throw httpError(
+          400,
+          "Operating hours must look like 06:00 - 23:00 with end after start.",
+        );
+      }
+    }
+    payload.operatingHours = hours || "06:00 - 23:00";
   }
   if (body.status !== undefined) {
     if (!["Available", "Maintenance", "Unavailable"].includes(body.status)) {
@@ -698,10 +956,19 @@ router.post(
     const body = bodyOf(req);
     const venue = await getVenueOr404(cleanString(body.venueId, { max: 100 }));
     await requireVenueManager(req, venue);
+    const payload = courtPayload(body);
+    const siblings = await Court.find({ venueId: venue.id });
+    if (
+      siblings.some(
+        (court) => normalizeName(court.name) === normalizeName(payload.name),
+      )
+    ) {
+      throw httpError(409, "A court with this name already exists here.");
+    }
     const court = await Court.create({
       id: makeId("c"),
       venueId: venue.id,
-      ...courtPayload(body),
+      ...payload,
       status: "Available",
       blockedSlots: [],
       createdAt: new Date().toISOString(),
@@ -716,11 +983,64 @@ router.put(
   asyncHandler(async (req, res) => {
     const court = await getCourtOr404(req.params.id);
     await requireVenueManager(req, await getVenueOr404(court.venueId));
+    const payload = courtPayload(bodyOf(req), { partial: true });
+    if (Object.keys(payload).length === 0) {
+      throw httpError(400, "No court changes were provided.");
+    }
+    if (
+      payload.name &&
+      normalizeName(payload.name) !== normalizeName(court.name)
+    ) {
+      const siblings = await Court.find({ venueId: court.venueId });
+      if (
+        siblings.some(
+          (item) =>
+            item.id !== court.id &&
+            normalizeName(item.name) === normalizeName(payload.name),
+        )
+      ) {
+        throw httpError(409, "A court with this name already exists here.");
+      }
+    }
+    const { bookings, matches } = await futureCommitments({
+      venueId: court.venueId,
+      courtName: court.name,
+    });
+    if (
+      payload.sport &&
+      payload.sport !== court.sport &&
+      (bookings.length || matches.length)
+    ) {
+      throw httpError(
+        409,
+        "This court has upcoming bookings or matches, so its sport cannot change.",
+      );
+    }
     const updated = await Court.findOneAndUpdate(
       { id: court.id },
-      { $set: courtPayload(bodyOf(req), { partial: true }) },
+      { $set: payload },
       { new: true },
     );
+    if (payload.name && payload.name !== court.name) {
+      // Bookings/matches key occupancy by courtName: cascade the rename
+      // or the old name becomes a double-bookable ghost court.
+      for (const booking of await Booking.find({ venueId: court.venueId })) {
+        if (normalizeName(booking.courtName) === normalizeName(court.name)) {
+          await Booking.findOneAndUpdate(
+            { id: booking.id },
+            { $set: { courtName: payload.name } },
+          );
+        }
+      }
+      for (const match of await OpenMatch.find({ venueId: court.venueId })) {
+        if (normalizeName(match.courtName) === normalizeName(court.name)) {
+          await OpenMatch.findOneAndUpdate(
+            { id: match.id },
+            { $set: { courtName: payload.name } },
+          );
+        }
+      }
+    }
     res.json(updated);
   }),
 );
@@ -731,6 +1051,16 @@ router.delete(
   asyncHandler(async (req, res) => {
     const court = await getCourtOr404(req.params.id);
     await requireVenueManager(req, await getVenueOr404(court.venueId));
+    const { bookings, matches } = await futureCommitments({
+      venueId: court.venueId,
+      courtName: court.name,
+    });
+    if (bookings.length || matches.length) {
+      throw httpError(
+        409,
+        "This court has upcoming bookings or open matches. Cancel them before deleting the court.",
+      );
+    }
     await Court.deleteOne({ id: court.id });
     res.json({ message: "Court deleted successfully" });
   }),
@@ -746,7 +1076,9 @@ router.patch(
       max: 40,
       required: true,
     });
-    if (!timeSlot) throw httpError(400, "A time slot is required.");
+    if (!timeSlot || !parseTimeSlot(timeSlot)) {
+      throw httpError(400, "A valid time slot like 18:00 - 19:00 is required.");
+    }
     const currentBlocked = Array.isArray(court.blockedSlots)
       ? court.blockedSlots
       : [];
@@ -774,11 +1106,28 @@ router.post(
     const reason = cleanString(body.reason, { max: 1000, required: true });
     if (!targetName || !reason)
       throw httpError(400, "Report details are incomplete.");
+    const targetType = cleanString(body.targetType, { max: 60 }) || "Facility";
+    if (
+      !["Facility", "User", "Match", "Booking", "Other"].includes(targetType)
+    ) {
+      throw httpError(400, "Invalid report type.");
+    }
+    const existing = await Report.find({ reporterId: req.currentUser.id });
+    if (
+      existing.some(
+        (report) =>
+          report.status === "Pending Review" &&
+          normalizeName(report.targetName) === normalizeName(targetName) &&
+          normalizeName(report.reason) === normalizeName(reason),
+      )
+    ) {
+      throw httpError(409, "You already reported this. It is pending review.");
+    }
     const report = await Report.create({
       id: makeId("r"),
       reporterId: req.currentUser.id,
       reporterName: req.currentUser.name,
-      targetType: cleanString(body.targetType, { max: 60 }) || "Facility",
+      targetType,
       targetName,
       reason,
       status: "Pending Review",
@@ -793,15 +1142,20 @@ router.patch(
   "/reports/:id/status",
   requireRole("Admin"),
   asyncHandler(async (req, res) => {
-    const status = cleanString(bodyOf(req).status, { max: 30 }) || "Resolved";
+    const status = cleanString(bodyOf(req).status, { max: 30 });
     if (!REPORT_STATUSES.includes(status))
       throw httpError(400, "Invalid report status.");
+    const existing = await Report.findOne({ id: req.params.id });
+    if (!existing) throw httpError(404, "Report not found");
+    if (existing.status === status) return res.json(existing);
+    if (existing.status !== "Pending Review") {
+      throw httpError(409, "This report has already been decided.");
+    }
     const report = await Report.findOneAndUpdate(
       { id: req.params.id },
       { $set: { status } },
       { new: true },
     );
-    if (!report) throw httpError(404, "Report not found");
     res.json(report);
   }),
 );
@@ -818,31 +1172,35 @@ router.post(
     ) {
       throw httpError(404, "Venue not found");
     }
-    const courtName = cleanString(body.courtName, { max: 160, required: true });
-    const sport = cleanString(body.sport, { max: 40 });
     const date = cleanString(body.date, { max: 10 });
     const timeSlot = cleanString(body.timeSlot, { max: 40, required: true });
-    const totalPrice = cleanNumber(body.totalPrice, { max: 1000000 });
-    if (
-      !courtName ||
-      !SPORTS.includes(sport) ||
-      !isValidDate(date) ||
-      !timeSlot ||
-      totalPrice === null
-    ) {
-      throw httpError(400, "Booking details are incomplete or invalid.");
+    const slot = parseTimeSlot(timeSlot);
+    if (!isValidDate(date) || !slot) {
+      throw httpError(
+        400,
+        "Booking details are incomplete or invalid. Time slot must look like 18:00 - 19:00 with end after start.",
+      );
     }
     if (isPastDate(date)) {
       throw httpError(400, "Booking date cannot be in the past.");
     }
+    if (isTooFarFuture(date)) {
+      throw httpError(400, "Bookings can be made up to one year ahead.");
+    }
+    // Price and court identity come from the server, never the client:
+    // a tampered totalPrice of 0 previously booked courts for free.
+    const court = await resolveBookableCourt(venue, body, slot);
+    const totalPrice = roundMoney(court.pricePerHour * slot.hours);
 
-    const existingBookings = await Booking.find({
-      venueId: venue.id,
-      courtName,
-      date,
-      timeSlot,
-    });
-    if (existingBookings.some((booking) => booking.status !== "Cancelled")) {
+    const existingBookings = await Booking.find({ venueId: venue.id, date });
+    if (
+      existingBookings.some(
+        (booking) =>
+          booking.status !== "Cancelled" &&
+          normalizeName(booking.courtName) === normalizeName(court.name) &&
+          slotsOverlap(parseTimeSlot(booking.timeSlot), slot),
+      )
+    ) {
       throw httpError(
         409,
         "This time slot is already booked by another user. Please select a different time slot.",
@@ -852,6 +1210,15 @@ router.post(
     const splitPay = body.splitPay === true;
     const rawSplitEmails =
       splitPay && Array.isArray(body.splitEmails) ? body.splitEmails : [];
+    if (splitPay && rawSplitEmails.length === 0) {
+      throw httpError(
+        400,
+        "Add at least one split-pay teammate, or turn split-pay off.",
+      );
+    }
+    if (rawSplitEmails.length > 20) {
+      throw httpError(400, "Split-pay supports at most 20 teammates.");
+    }
     const cleanedSplitEmails = rawSplitEmails.map(cleanEmail);
     if (splitPay && cleanedSplitEmails.some((email) => !email)) {
       throw httpError(400, "Every split-pay teammate needs a valid email.");
@@ -873,10 +1240,10 @@ router.post(
     ) {
       throw httpError(400, "Split-pay teammate emails must be unique.");
     }
-    const splitEmails = cleanedSplitEmails.slice(0, 20);
-    const share = splitEmails.length
-      ? totalPrice / (splitEmails.length + 1)
-      : totalPrice;
+    const splitEmails = cleanedSplitEmails;
+    const shares = splitEmails.length
+      ? splitShares(totalPrice, splitEmails.length + 1)
+      : [];
     const booking = await Booking.create({
       id: makeId("b"),
       userId: req.currentUser.id,
@@ -884,8 +1251,9 @@ router.post(
       userEmail: req.currentUser.email,
       venueId: venue.id,
       venueName: venue.name,
-      courtName,
-      sport,
+      courtId: court.id,
+      courtName: court.name,
+      sport: court.sport,
       date,
       timeSlot,
       totalPrice,
@@ -897,15 +1265,15 @@ router.post(
             {
               name: `${req.currentUser.name} (Host)`,
               email: req.currentUser.email,
-              share,
-              amount: share,
+              share: shares[0],
+              amount: shares[0],
               status: "Paid",
             },
-            ...splitEmails.map((email) => ({
+            ...splitEmails.map((email, index) => ({
               name: email.split("@")[0],
               email,
-              share,
-              amount: share,
+              share: shares[index + 1],
+              amount: shares[index + 1],
               status: "Pending Link Sent",
             })),
           ]
@@ -932,15 +1300,34 @@ router.patch(
       booking.userId === req.currentUser.id ||
       (venue && canManageVenue(req.currentUser, venue));
     if (!canManage) throw httpError(403, "You cannot update this booking.");
-    if (
-      status !== "Cancelled" &&
-      booking.userId === req.currentUser.id &&
-      req.currentUser.role === "User"
-    ) {
+    if (booking.status === status) return res.json(booking);
+    // State machine: only Confirmed bookings can move, and only to
+    // Cancelled (not in the past) or Completed (facility/admin, not
+    // in the future). Cancelled/Completed are terminal — previously a
+    // cancelled booking could be re-confirmed over a new booking.
+    if (booking.status !== "Confirmed") {
+      throw httpError(409, `A ${booking.status} booking cannot be changed.`);
+    }
+    const isVenueManager =
+      req.currentUser.role === "Admin" ||
+      (venue && canManageVenue(req.currentUser, venue));
+    if (status === "Confirmed") {
+      throw httpError(409, "This booking is already confirmed.");
+    }
+    if (status === "Completed" && !isVenueManager) {
       throw httpError(
         403,
-        "Only the facility or an administrator can change this status.",
+        "Only the facility or an administrator can complete a booking.",
       );
+    }
+    if (
+      status === "Completed" &&
+      booking.date > new Date().toISOString().split("T")[0]
+    ) {
+      throw httpError(400, "A future booking cannot be completed yet.");
+    }
+    if (status === "Cancelled" && isPastDate(booking.date)) {
+      throw httpError(400, "A past booking cannot be cancelled.");
     }
     const updated = await Booking.findOneAndUpdate(
       { id: booking.id },
@@ -964,6 +1351,24 @@ router.patch(
       req.currentUser.role !== "Admin"
     ) {
       throw httpError(403, "You cannot update this split payment.");
+    }
+    if (!booking.isSplitPay || !(booking.splitPlayers || []).length) {
+      throw httpError(400, "This booking is not a split-pay booking.");
+    }
+    if (booking.status === "Cancelled") {
+      throw httpError(
+        409,
+        "A cancelled booking cannot collect split payments.",
+      );
+    }
+    const target = (booking.splitPlayers || []).find(
+      (player) => player.email?.toLowerCase() === email,
+    );
+    if (!target) {
+      throw httpError(404, "That email is not part of this split payment.");
+    }
+    if (target.status === "Paid") {
+      throw httpError(409, "That share is already marked as paid.");
     }
     const splitPlayers = (booking.splitPlayers || []).map((player) =>
       player.email?.toLowerCase() === email
@@ -991,43 +1396,68 @@ router.post(
     ) {
       throw httpError(404, "Venue not found");
     }
-    const courtName = cleanString(body.courtName, { max: 160, required: true });
-    const sport = cleanString(body.sport, { max: 40 });
     const date = cleanString(body.date, { max: 10 });
     const timeSlot = cleanString(body.timeSlot, { max: 40, required: true });
-    const totalCost = cleanNumber(body.totalCost, { min: 0.01, max: 1000000 });
+    const slot = parseTimeSlot(timeSlot);
     const totalSlots = cleanNumber(body.totalSlots, { min: 2, max: 100 });
+    const skillLevel =
+      cleanString(body.skillLevel, { max: 60 }) || "Open to All";
     if (
-      !courtName ||
-      !SPORTS.includes(sport) ||
       !isValidDate(date) ||
-      !timeSlot ||
-      totalCost === null ||
+      !slot ||
       totalSlots === null ||
-      !Number.isInteger(totalSlots)
+      !Number.isInteger(totalSlots) ||
+      ![
+        "Open to All",
+        "Casual / Beginner",
+        "Intermediate",
+        "Advanced / Competitive",
+      ].includes(skillLevel)
     ) {
       throw httpError(400, "Match details are incomplete or invalid.");
     }
     if (isPastDate(date)) {
       throw httpError(400, "Match date cannot be in the past.");
     }
+    if (isTooFarFuture(date)) {
+      throw httpError(400, "Matches can be created up to one year ahead.");
+    }
+    const court = await resolveBookableCourt(venue, body, slot);
+    // Cost is the real court price, not a client-supplied amount.
+    const totalCost = roundMoney(court.pricePerHour * slot.hours);
+    const existingMatches = await OpenMatch.find({ venueId: venue.id, date });
+    if (
+      existingMatches.some(
+        (match) =>
+          ["Open", "Filled"].includes(match.status) &&
+          normalizeName(match.courtName) === normalizeName(court.name) &&
+          slotsOverlap(parseTimeSlot(match.timeSlot), slot),
+      )
+    ) {
+      throw httpError(
+        409,
+        "Another open match already uses this court at that time.",
+      );
+    }
 
     const match = await OpenMatch.create({
       id: makeId("m"),
       venueId: venue.id,
       venueName: venue.name,
-      courtName,
-      sport,
+      courtId: court.id,
+      courtName: court.name,
+      sport: court.sport,
       date,
       timeSlot,
       totalCost,
-      perPlayerPrice: Number((totalCost / totalSlots).toFixed(2)),
+      perPlayerPrice:
+        Math.floor(Math.round(totalCost * 100) / totalSlots) / 100,
       totalSlots,
       filledSlots: 1,
       hostId: req.currentUser.id,
       hostName: req.currentUser.name,
       hostAvatar: req.currentUser.avatar,
-      skillLevel: cleanString(body.skillLevel, { max: 60 }) || "Open to All",
+      skillLevel,
       description: cleanString(body.description, { max: 1000 }),
       status: "Open",
       participants: [
@@ -1057,13 +1487,35 @@ router.post(
       ? match.participants
       : [];
     const players = Array.isArray(match.players) ? match.players : [];
-    if (participants.some((player) => player.userId === req.currentUser.id)) {
+    if (match.status !== "Open") {
+      throw httpError(
+        400,
+        match.status === "Filled"
+          ? "This match is already full."
+          : "This match is no longer open to join.",
+      );
+    }
+    if (isPastDate(match.date)) {
+      throw httpError(400, "This match date has already passed.");
+    }
+    if (
+      match.hostId === req.currentUser.id ||
+      participants.some((player) => player.userId === req.currentUser.id) ||
+      players.some((player) => player.userId === req.currentUser.id)
+    ) {
       throw httpError(400, "You are already part of this match.");
     }
-    if (match.filledSlots >= match.totalSlots) {
+    // Participants are authoritative; a stale filledSlots counter must
+    // never let a match overfill.
+    const currentFilled = Math.max(
+      Number(match.filledSlots) || 0,
+      participants.length,
+      players.length,
+    );
+    if (currentFilled >= match.totalSlots) {
       throw httpError(400, "This match is already full.");
     }
-    const filledSlots = Number(match.filledSlots || participants.length) + 1;
+    const filledSlots = currentFilled + 1;
     const updated = await OpenMatch.findOneAndUpdate(
       { id: match.id },
       {
@@ -1100,20 +1552,37 @@ router.patch(
   requireRole("Admin"),
   asyncHandler(async (req, res) => {
     const body = bodyOf(req);
-    const status = cleanString(body.status, { max: 30 }) || "Approved";
+    const status = cleanString(body.status, { max: 30 });
     if (!VENUE_STATUSES.includes(status))
       throw httpError(400, "Invalid venue status.");
+    const existing = await getVenueOr404(req.params.id);
+    if (existing.status === status) return res.json(existing);
+    if (status === "Pending" && existing.status !== "Pending") {
+      throw httpError(
+        409,
+        "A decided venue cannot be moved back to pending by an admin.",
+      );
+    }
+    if (status === "Rejected" && existing.status === "Approved") {
+      const { bookings, matches } = await futureCommitments({
+        venueId: existing.id,
+      });
+      if (bookings.length || matches.length) {
+        throw httpError(
+          409,
+          "This venue has upcoming bookings or open matches. Cancel them before rejecting the venue.",
+        );
+      }
+    }
+    const updates = { status };
+    if (body.comments !== undefined) {
+      updates.adminComments = cleanString(body.comments, { max: 1000 });
+    }
     const venue = await Venue.findOneAndUpdate(
       { id: req.params.id },
-      {
-        $set: {
-          status,
-          adminComments: cleanString(body.comments, { max: 1000 }),
-        },
-      },
+      { $set: updates },
       { new: true },
     );
-    if (!venue) throw httpError(404, "Venue not found");
     res.json(venue);
   }),
 );

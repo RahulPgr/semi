@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -78,6 +79,11 @@ async function startIsolatedServer() {
       ...process.env,
       PORT: String(port),
       QUICKCOURT_DATA_FILE: dataFile,
+      // Production mode + explicit secret: the public fallback secret
+      // must never verify a forged token (regression below), while a
+      // configured secret keeps sessions valid across DB resets.
+      NODE_ENV: "production",
+      SESSION_SECRET: process.env.SESSION_SECRET || "smoke-session-secret",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -312,13 +318,17 @@ async function run() {
   );
 
   const venue = venues.data[0];
+  const court = courts.data.find((item) => item.venueId === venue.id);
+  assert(court, "Smoke venue has no court to book");
   const bookingBody = {
     venueId: venue.id,
-    courtName: `Smoke Court ${suffix}`,
-    sport: venue.sports[0],
+    courtId: court.id,
+    courtName: court.name,
+    sport: court.sport,
     date: dateOffset(14),
     timeSlot: "18:00 - 19:00",
-    totalPrice: 120,
+    // Tampered client price: server must charge the real court price.
+    totalPrice: 0,
     splitPay: true,
     splitEmails: [`friend-${suffix}@example.com`],
   };
@@ -329,6 +339,10 @@ async function run() {
   assert(
     booking.status === 201,
     `Booking failed: ${JSON.stringify(booking.data)}`,
+  );
+  assert(
+    booking.data.totalPrice === court.pricePerHour,
+    `Server did not derive booking price: ${booking.data.totalPrice}`,
   );
 
   const doubleBooking = await request("POST", "/bookings", {
@@ -364,11 +378,13 @@ async function run() {
     token: userLogin.token,
     body: {
       venueId: venue.id,
-      courtName: `Smoke Match Court ${suffix}`,
-      sport: venue.sports[0],
+      courtId: court.id,
+      courtName: court.name,
+      sport: court.sport,
       date: dateOffset(15),
       timeSlot: "20:00 - 21:00",
-      totalCost: 180,
+      // Tampered client cost: server must use the real court price.
+      totalCost: 0.01,
       totalSlots: 3,
       skillLevel: "Open to All",
       description: "API smoke test match",
@@ -377,6 +393,10 @@ async function run() {
   assert(
     match.status === 201,
     `Match creation failed: ${JSON.stringify(match.data)}`,
+  );
+  assert(
+    match.data.totalCost === court.pricePerHour,
+    `Server did not derive match cost: ${match.data.totalCost}`,
   );
 
   const joined = await request("POST", `/open-matches/${match.data.id}/join`, {
@@ -412,8 +432,9 @@ async function run() {
     token: userLogin.token,
     body: {
       venueId: venue.id,
-      courtName: `Past Match Court ${suffix}`,
-      sport: venue.sports[0],
+      courtId: court.id,
+      courtName: court.name,
+      sport: court.sport,
       date: dateOffset(-1),
       timeSlot: "20:00 - 21:00",
       totalCost: 180,
@@ -431,7 +452,6 @@ async function run() {
       token: userLogin.token,
       body: {
         ...bookingBody,
-        courtName: `Split ${label} ${suffix}`,
         date: dateOffset(16),
         splitEmails,
       },
@@ -533,6 +553,470 @@ async function run() {
     },
   );
   assert(deletedVenue.status === 200, "Venue cleanup failed");
+
+  // ---- Hidden-bug regressions (fix/hidden-bugs) ----
+  const reg = async (label, promise, expected) => {
+    const result = await promise;
+    assert(
+      result.status === expected,
+      `${label}: expected ${expected}, got ${result.status} ${JSON.stringify(result.data)}`,
+    );
+    return result;
+  };
+  const baseBooking = {
+    venueId: venue.id,
+    courtId: court.id,
+    courtName: court.name,
+    sport: court.sport,
+    timeSlot: "18:00 - 19:00",
+    totalPrice: 0,
+  };
+  // Fake court / bogus slots / sport mismatch / far future.
+  await reg(
+    "fake court",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: {
+        ...baseBooking,
+        courtId: undefined,
+        courtName: "Nope Court",
+        date: dateOffset(40),
+      },
+    }),
+    400,
+  );
+  for (const [label, timeSlot] of [
+    ["bogus slot", "99:99 - 00:00"],
+    ["end before start", "19:00 - 18:00"],
+    ["zero-length slot", "18:00 - 18:00"],
+    ["outside court hours", "03:00 - 04:00"],
+  ]) {
+    await reg(
+      label,
+      request("POST", "/bookings", {
+        token: userLogin.token,
+        body: { ...baseBooking, date: dateOffset(40), timeSlot },
+      }),
+      400,
+    );
+  }
+  await reg(
+    "sport mismatch",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: {
+        ...baseBooking,
+        sport: court.sport === "Cricket" ? "Football" : "Cricket",
+        date: dateOffset(40),
+      },
+    }),
+    400,
+  );
+  await reg(
+    "far-future booking",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: { ...baseBooking, date: dateOffset(800) },
+    }),
+    400,
+  );
+  await reg(
+    "pending venue booking",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: { ...baseBooking, venueId: "v_pending_demo", date: dateOffset(40) },
+    }),
+    404,
+  );
+  // Overlap (not just exact slot) + parallel double-book race.
+  const overlapBase = await reg(
+    "overlap base booking",
+    request("POST", "/bookings", {
+      token: marcusLogin.token,
+      body: { ...baseBooking, date: dateOffset(41) },
+    }),
+    201,
+  );
+  await reg(
+    "overlapping booking",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: {
+        ...baseBooking,
+        date: dateOffset(41),
+        timeSlot: "18:30 - 19:30",
+      },
+    }),
+    409,
+  );
+  const race = await Promise.all(
+    Array.from({ length: 6 }, (_, index) =>
+      request("POST", "/bookings", {
+        token: index % 2 ? userLogin.token : marcusLogin.token,
+        body: { ...baseBooking, date: dateOffset(42) },
+      }),
+    ),
+  );
+  assert(
+    race.filter((result) => result.status === 201).length === 1,
+    `Parallel double-book race produced ${race.map((r) => r.status)}`,
+  );
+  // Booking state machine + IDOR.
+  await reg(
+    "cancel another user's booking",
+    request("PATCH", `/bookings/${overlapBase.data.id}/status`, {
+      token: userLogin.token,
+      body: { status: "Cancelled" },
+    }),
+    403,
+  );
+  await reg(
+    "complete future booking",
+    request("PATCH", `/bookings/${overlapBase.data.id}/status`, {
+      token: ownerLogin.token,
+      body: { status: "Completed" },
+    }),
+    400,
+  );
+  await reg(
+    "cancel own booking",
+    request("PATCH", `/bookings/${overlapBase.data.id}/status`, {
+      token: marcusLogin.token,
+      body: { status: "Cancelled" },
+    }),
+    200,
+  );
+  await reg(
+    "re-confirm cancelled booking",
+    request("PATCH", `/bookings/${overlapBase.data.id}/status`, {
+      token: ownerLogin.token,
+      body: { status: "Confirmed" },
+    }),
+    409,
+  );
+  // Split-pay: empty teammates, exact-cent shares, mark-paid guards.
+  await reg(
+    "split-pay with no teammates",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: {
+        ...baseBooking,
+        date: dateOffset(43),
+        splitPay: true,
+        splitEmails: [],
+      },
+    }),
+    400,
+  );
+  const splitBooking = await reg(
+    "split booking exact cents",
+    request("POST", "/bookings", {
+      token: userLogin.token,
+      body: {
+        ...baseBooking,
+        date: dateOffset(43),
+        splitPay: true,
+        splitEmails: Array.from(
+          { length: 6 },
+          (_, index) => `split-${suffix}-${index}@example.com`,
+        ),
+      },
+    }),
+    201,
+  );
+  const shareSum = splitBooking.data.splitPlayers.reduce(
+    (sum, player) => sum + player.share,
+    0,
+  );
+  assert(
+    Math.abs(shareSum - splitBooking.data.totalPrice) < 0.001,
+    `Split shares sum ${shareSum} != total ${splitBooking.data.totalPrice}`,
+  );
+  await reg(
+    "split mark unknown email",
+    request("PATCH", `/bookings/${splitBooking.data.id}/split-pay`, {
+      token: userLogin.token,
+      body: { email: "nobody@example.com" },
+    }),
+    404,
+  );
+  await reg(
+    "split mark by non-host",
+    request("PATCH", `/bookings/${splitBooking.data.id}/split-pay`, {
+      token: marcusLogin.token,
+      body: { email: `split-${suffix}-0@example.com` },
+    }),
+    403,
+  );
+  await reg(
+    "split mark paid",
+    request("PATCH", `/bookings/${splitBooking.data.id}/split-pay`, {
+      token: userLogin.token,
+      body: { email: `split-${suffix}-0@example.com` },
+    }),
+    200,
+  );
+  await reg(
+    "split mark paid twice",
+    request("PATCH", `/bookings/${splitBooking.data.id}/split-pay`, {
+      token: userLogin.token,
+      body: { email: `split-${suffix}-0@example.com` },
+    }),
+    409,
+  );
+  // Match guards: fake court, full, own match, overlapping match.
+  await reg(
+    "fake-court match",
+    request("POST", "/open-matches", {
+      token: userLogin.token,
+      body: {
+        venueId: venue.id,
+        courtName: "Fake Court",
+        sport: court.sport,
+        date: dateOffset(44),
+        timeSlot: "20:00 - 21:00",
+        totalSlots: 4,
+      },
+    }),
+    400,
+  );
+  const smallMatch = await reg(
+    "small match",
+    request("POST", "/open-matches", {
+      token: userLogin.token,
+      body: {
+        venueId: venue.id,
+        courtId: court.id,
+        courtName: court.name,
+        sport: court.sport,
+        date: dateOffset(44),
+        timeSlot: "20:00 - 21:00",
+        totalSlots: 2,
+      },
+    }),
+    201,
+  );
+  await reg(
+    "join own match",
+    request("POST", `/open-matches/${smallMatch.data.id}/join`, {
+      token: userLogin.token,
+      body: {},
+    }),
+    400,
+  );
+  await reg(
+    "overlapping match",
+    request("POST", "/open-matches", {
+      token: marcusLogin.token,
+      body: {
+        venueId: venue.id,
+        courtId: court.id,
+        courtName: court.name,
+        sport: court.sport,
+        date: dateOffset(44),
+        timeSlot: "20:30 - 21:30",
+        totalSlots: 4,
+      },
+    }),
+    409,
+  );
+  const joinRace = await Promise.all(
+    [marcusLogin, ownerLogin, adminLogin].map((loginResult) =>
+      request("POST", `/open-matches/${smallMatch.data.id}/join`, {
+        token: loginResult.token,
+        body: {},
+      }),
+    ),
+  );
+  assert(
+    joinRace.filter((result) => result.status === 200).length === 1,
+    `Parallel match join overfilled: ${joinRace.map((r) => r.status)}`,
+  );
+  // Court/venue CRUD guards.
+  await reg(
+    "zero-price court",
+    request("POST", "/courts", {
+      token: ownerLogin.token,
+      body: {
+        venueId: venue.id,
+        name: `Zero Court ${suffix}`,
+        sport: court.sport,
+        pricePerHour: 0,
+      },
+    }),
+    400,
+  );
+  await reg(
+    "duplicate court name",
+    request("POST", "/courts", {
+      token: ownerLogin.token,
+      body: {
+        venueId: venue.id,
+        name: court.name,
+        sport: court.sport,
+        pricePerHour: 10,
+      },
+    }),
+    409,
+  );
+  await reg(
+    "empty court rename",
+    request("PUT", `/courts/${court.id}`, {
+      token: ownerLogin.token,
+      body: { name: "   " },
+    }),
+    400,
+  );
+  await reg(
+    "delete court with future bookings",
+    request("DELETE", `/courts/${court.id}`, { token: ownerLogin.token }),
+    409,
+  );
+  await reg(
+    "delete venue with future bookings",
+    request("DELETE", `/venues/${venue.id}`, { token: ownerLogin.token }),
+    409,
+  );
+  await reg(
+    "venue partial update wiping sports",
+    request("PUT", `/venues/${venue.id}`, {
+      token: ownerLogin.token,
+      body: { sports: ["NotASport"] },
+    }),
+    400,
+  );
+  const otherOwner = await reg(
+    "register other owner",
+    request("POST", "/auth/register", {
+      body: {
+        name: "Other Owner",
+        email: `other-owner-${suffix}@example.com`,
+        password: "password123",
+        role: "Facility Owner",
+      },
+    }),
+    201,
+  );
+  await reg(
+    "owner editing another owner's venue",
+    request("PUT", `/venues/${venue.id}`, {
+      token: otherOwner.data.token,
+      body: { description: "Hijacked" },
+    }),
+    403,
+  );
+  // Admin decision guards.
+  await reg(
+    "venue status without status",
+    request("PATCH", `/venues/${venue.id}/status`, {
+      token: adminLogin.token,
+      body: {},
+    }),
+    400,
+  );
+  await reg(
+    "reject approved venue with bookings",
+    request("PATCH", `/venues/${venue.id}/status`, {
+      token: adminLogin.token,
+      body: { status: "Rejected" },
+    }),
+    409,
+  );
+  await reg(
+    "reopen resolved report",
+    request("PATCH", `/reports/${report.data.id}/status`, {
+      token: adminLogin.token,
+      body: { status: "Pending Review" },
+    }),
+    409,
+  );
+  const dupReport = {
+    targetType: "Facility",
+    targetName: `Dup Target ${suffix}`,
+    reason: "Same complaint",
+  };
+  await reg(
+    "report create for duplicate check",
+    request("POST", "/reports", { token: userLogin.token, body: dupReport }),
+    201,
+  );
+  await reg(
+    "duplicate pending report",
+    request("POST", "/reports", { token: userLogin.token, body: dupReport }),
+    409,
+  );
+  // Auth guards: huge password, javascript avatar, forged token,
+  // successful logins must not trip the rate limiter.
+  await reg(
+    "huge password register",
+    request("POST", "/auth/register", {
+      body: {
+        name: "Huge",
+        email: `huge-${suffix}@example.com`,
+        password: "x".repeat(5000),
+      },
+    }),
+    400,
+  );
+  await reg(
+    "javascript avatar register",
+    request("POST", "/auth/register", {
+      body: {
+        name: "Evil Avatar",
+        email: `evil-avatar-${suffix}@example.com`,
+        password: "password123",
+        avatar: "javascript:alert(1)",
+      },
+    }),
+    400,
+  );
+  const forgedPayload = Buffer.from(
+    JSON.stringify({
+      sub: "u_forged",
+      email: "evil@example.com",
+      name: "Evil",
+      role: "Admin",
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    }),
+  ).toString("base64url");
+  const forgedSignature = crypto
+    .createHmac("sha256", "quickcourt-demo-session-secret-change-me")
+    .update(forgedPayload)
+    .digest("base64url");
+  await reg(
+    "forged admin token with public fallback secret",
+    request("GET", "/admin/stats", {
+      token: `v1.${forgedPayload}.${forgedSignature}`,
+    }),
+    401,
+  );
+  if (!externalBaseUrl) {
+    for (let attempt = 0; attempt < 21; attempt += 1) {
+      const relogin = await request("POST", "/auth/login", {
+        body: { email: "marcus@example.com", password: passwords.user },
+      });
+      assert(
+        relogin.status === 200,
+        `Successful login ${attempt + 1} was rate-limited: ${relogin.status}`,
+      );
+    }
+    const corsResponse = await fetch(`${baseUrl}/venues`, {
+      headers: { Origin: "https://evil.example.com" },
+    });
+    assert(corsResponse.status === 403, "Evil CORS origin was allowed");
+    const malformed = await fetch(`${baseUrl}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{bad json",
+    });
+    const malformedBody = await malformed.json();
+    assert(
+      malformed.status === 400 &&
+        !String(malformedBody.message).includes("position"),
+      "Malformed JSON leaked parser internals",
+    );
+  }
 
   console.log(
     JSON.stringify(

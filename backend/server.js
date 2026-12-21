@@ -137,13 +137,23 @@ app.use((req, res) => {
 
 app.use((error, _req, res, _next) => {
   const statusCode =
-    error.statusCode || (error.type === "entity.parse.failed" ? 400 : 500);
+    error.statusCode ||
+    error.status ||
+    (error.type === "entity.parse.failed"
+      ? 400
+      : error.type === "entity.too.large"
+        ? 413
+        : 500);
   if (statusCode >= 500) console.error("Request failed:", error);
   res.status(statusCode).json({
     message:
       statusCode >= 500
         ? "Something went wrong. Please try again."
-        : error.message,
+        : error.type === "entity.parse.failed"
+          ? "Request body must be valid JSON."
+          : error.type === "entity.too.large"
+            ? "Request body is too large."
+            : error.message,
   });
 });
 
