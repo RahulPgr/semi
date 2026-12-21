@@ -87,7 +87,7 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
 
       {/* Filter Chips Bar */}
       <div
-        className="glass-panel"
+        className="glass-panel filter-bar"
         style={{
           padding: "1rem 1.4rem",
           marginBottom: "2rem",
@@ -135,7 +135,15 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
           ))}
         </div>
 
-        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+        <div
+          className="filter-bar-group"
+          style={{
+            display: "flex",
+            gap: "0.6rem",
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
           <span
             style={{
               fontSize: "0.85rem",
@@ -151,8 +159,8 @@ export const SoloMatchmaking = ({ onOpenCreateModal, onNavigateTab }) => {
             onChange={(e) => setSkillFilter(e.target.value)}
             style={{
               width: "auto",
+              maxWidth: "100%",
               padding: "0.45rem 2rem 0.45rem 0.8rem",
-              fontSize: "0.82rem",
             }}
           >
             <option value="All">All Skill Levels</option>

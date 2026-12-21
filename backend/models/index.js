@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { defaultAvatars, seedData } = require("../data/seedData");
+const { buildSeedData, defaultAvatars } = require("../data/seedData");
 const { hashPassword, isPasswordHash } = require("../utils/security");
 
 const BUNDLED_DATA_FILE = path.resolve(__dirname, "..", "data", "db.json");
@@ -100,9 +100,10 @@ const ensureFileExists = () => {
   delete fileData.ownerAnalytics;
 
   if (!fileData._seeded) {
+    const freshSeed = buildSeedData();
     for (const key of collectionOrder) {
-      if (fileData[key].length === 0 && seedData[key]?.length > 0) {
-        fileData[key] = clone(seedData[key]);
+      if (fileData[key].length === 0 && freshSeed[key]?.length > 0) {
+        fileData[key] = clone(freshSeed[key]);
       }
     }
     fileData._seeded = true;

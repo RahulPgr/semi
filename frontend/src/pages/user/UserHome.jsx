@@ -21,12 +21,19 @@ import {
  * UserHome Component
  * Landing view featuring Cricket, Football, Pickleball, Badminton, and Kabaddi venues.
  */
-export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
+export const UserHome = ({
+  onSelectVenue,
+  onNavigateTab,
+  selectedSport: controlledSport,
+  onSelectedSportChange,
+}) => {
   const { venues, courts = [], openMatches = [] } = useApp();
 
   // Search & Sport Category state
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSport, setSelectedSport] = useState("All");
+  const [internalSport, setInternalSport] = useState("All");
+  const selectedSport = controlledSport ?? internalSport;
+  const setSelectedSport = onSelectedSportChange ?? setInternalSport;
 
   // Hero Carousel Slide Index state
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -198,11 +205,18 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
 
   const filteredVenues = approvedVenues.filter((venue) => {
     if (!venue) return false;
-    const searchLower = (searchTerm || "").toLowerCase();
+    const searchLower = (searchTerm || "").trim().toLowerCase();
     const matchesSearch =
+      !searchLower ||
       (venue.name?.toLowerCase() || "").includes(searchLower) ||
       (venue.shortLocation?.toLowerCase() || "").includes(searchLower) ||
-      (venue.address?.toLowerCase() || "").includes(searchLower);
+      (venue.address?.toLowerCase() || "").includes(searchLower) ||
+      (Array.isArray(venue.sports) &&
+        venue.sports.some((sport) =>
+          String(sport || "")
+            .toLowerCase()
+            .includes(searchLower),
+        ));
 
     const matchesSport =
       selectedSport === "All" ||
@@ -724,11 +738,11 @@ export const UserHome = ({ onSelectVenue, onNavigateTab }) => {
                   <span className="chip-dot" />
                   {name}
                   <span
+                    className="marquee-tag"
                     style={{
-                      color: "var(--text-subtle)",
                       textTransform: "none",
                       letterSpacing: 0,
-                      fontWeight: 600,
+                      fontWeight: 700,
                     }}
                   >
                     {tag}

@@ -735,6 +735,12 @@ a:focus-visible {
 .marquee-item .chip-dot {
   background: #0a0a0a;
 }
+/* Tag text sits on the orange marquee: ink, not pale cream, for contrast. */
+.marquee-tag {
+  color: rgba(10, 10, 10, 0.78);
+  font-family: var(--font-primary);
+  font-size: 0.92rem;
+}
 @keyframes marqueeScroll {
   to {
     transform: translateX(-50%);
@@ -934,7 +940,7 @@ a:focus-visible {
   background: var(--bg-input);
   color: var(--cream);
   font: inherit;
-  font-size: 0.98rem;
+  font-size: 16px;
   transition:
     border-color 0.25s ease,
     box-shadow 0.25s ease;
@@ -1442,6 +1448,115 @@ tbody tr:hover {
   }
   .slot-grid {
     grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ---------- Pre-presentation audit fixes ---------- */
+.venue-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+}
+.venue-gallery-grid .venue-photo-button {
+  min-width: 0;
+}
+.lightbox-overlay {
+  padding: 1rem;
+}
+.lightbox-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 241, 234, 0.4);
+  background: rgba(10, 10, 10, 0.78);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.app-toast {
+  max-width: min(420px, calc(100vw - 2rem));
+  overflow-wrap: anywhere;
+}
+.split-pay-modal {
+  max-width: min(580px, calc(100vw - 1.5rem));
+}
+.split-pay-summary {
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.filter-bar-group {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  /* iOS zooms on focus below 16px — inline styles included. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .app-toast {
+    left: 1rem;
+    right: 1rem !important;
+    bottom: 1rem !important;
+    max-width: none;
+    font-size: 0.85rem !important;
+    padding: 0.75rem 1rem !important;
+    text-align: center;
+  }
+  .venue-gallery-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+  }
+  .venue-gallery-grid .venue-photo-button img {
+    height: 110px !important;
+  }
+  .lightbox-overlay {
+    padding: 0.75rem;
+    align-items: center;
+  }
+  .split-pay-modal {
+    padding: 1.25rem 1rem;
+  }
+  .split-pay-summary {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+  .split-pay-summary > div:last-child {
+    grid-column: 1 / -1;
+    text-align: left !important;
+  }
+  .split-pay-row {
+    flex-wrap: wrap;
+  }
+  .split-pay-person {
+    flex: 1 1 100%;
+  }
+  .split-pay-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .split-pay-actions .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 0.6rem;
+  }
+  .filter-bar {
+    padding: 1rem !important;
+  }
+  .filter-bar-group {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .filter-bar-group .btn,
+  .filter-bar-group select {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 

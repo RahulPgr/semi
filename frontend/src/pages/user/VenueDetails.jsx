@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { SafeImage } from "../../components/SafeImage";
 import { useApp } from "../../context/AppContext";
+import { isPastLocalDate, todayLocal } from "../../utils/dateUtils";
 import {
   MapPin,
   Star,
@@ -27,9 +28,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
   } = useApp();
 
   const [selectedCourtId, setSelectedCourtId] = useState("");
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [selectedDate, setSelectedDate] = useState(() => todayLocal());
   const [selectedSlot, setSelectedSlot] = useState("18:00 - 19:00");
   const [activePhotoModalIndex, setActivePhotoModalIndex] = useState(null);
   const [isSplitPayEnabled, setIsSplitPayEnabled] = useState(false);
@@ -127,11 +126,20 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
   }
 
   const handleAddTeammate = () => {
-    if (!newEmail || !newEmail.includes("@")) {
+    const email = newEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showToast("Please enter a valid teammate email address.", "error");
       return;
     }
-    setTeammates((prev) => [...prev, newEmail]);
+    if (currentUser?.email && email === currentUser.email.toLowerCase()) {
+      showToast("You are the host — add a teammate's email instead.", "error");
+      return;
+    }
+    if (teammates.some((tm) => tm.toLowerCase() === email)) {
+      showToast("That teammate is already added.", "error");
+      return;
+    }
+    setTeammates((prev) => [...prev, email]);
     setNewEmail("");
   };
 
@@ -143,6 +151,11 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
     if (!currentUser) {
       showToast("Please sign in to complete your court booking.", "error");
       onNavigateTab("auth");
+      return;
+    }
+
+    if (!selectedDate || isPastLocalDate(selectedDate)) {
+      showToast("Please choose today or a future date.", "error");
       return;
     }
 
@@ -307,16 +320,10 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             <h3 style={{ fontSize: "1.1rem", marginBottom: "1rem" }}>
               Photo Gallery (Click to Expand)
             </h3>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
-                gap: "0.8rem",
-              }}
-            >
+            <div className="venue-gallery-grid">
               {(venue.photos || [venue.image]).map((p, idx) => (
                 <button
-                  key={idx}
+                  key={`${p}-${idx}`}
                   type="button"
                   className="venue-photo-button"
                   aria-label={`Enlarge ${venue.name} photo ${idx + 1}`}
@@ -566,6 +573,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
               type="date"
               className="form-input"
               value={selectedDate}
+              min={todayLocal()}
               onChange={(e) => setSelectedDate(e.target.value)}
             />
           </div>
@@ -607,8 +615,8 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
 
                 if (isSelected) {
                   background = "var(--orange)";
-                  border = "1px solid #818cf8";
-                  color = "#ffffff";
+                  border = "1px solid var(--orange)";
+                  color = "#0a0a0a";
                   dotIcon = "✓";
                 } else if (isBooked) {
                   background = "rgba(239, 68, 68, 0.2)";
@@ -746,7 +754,13 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     className="form-input"
-                    style={{ fontSize: "0.8rem", padding: "0.4rem 0.6rem" }}
+                    style={{ padding: "0.4rem 0.6rem" }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddTeammate();
+                      }
+                    }}
                   />
                   <button
                     type="button"
@@ -766,7 +780,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                 >
                   {teammates.map((tm, idx) => (
                     <div
-                      key={idx}
+                      key={tm}
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -777,7 +791,7 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
                         fontSize: "0.78rem",
                       }}
                     >
-                      <span>{tm}</span>
+                      <span style={{ overflowWrap: "anywhere" }}>{tm}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveTeammate(idx)}
@@ -807,7 +821,9 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
             }}
           >
             <span style={{ fontSize: "0.88rem", color: "var(--text-muted)" }}>
-              {isSplitPayEnabled ? "Your Split Share:" : "Total Price:"}
+              {isSplitPayEnabled
+                ? `Your share (1 of ${teammates.length + 1}):`
+                : "Total Price:"}
             </span>
             <span
               style={{
@@ -841,31 +857,27 @@ export const VenueDetails = ({ venueId, onBack, onNavigateTab }) => {
 
       {/* FULLSCREEN PHOTO LIGHTBOX MODAL */}
       {activePhotoModalIndex !== null && (
-        <div className="modal-overlay">
+        <div
+          className="modal-overlay lightbox-overlay"
+          onClick={() => setActivePhotoModalIndex(null)}
+        >
           <div
-            style={{ position: "relative", maxWidth: "800px", width: "90%" }}
+            style={{ position: "relative", maxWidth: "800px", width: "100%" }}
+            onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
+              aria-label="Close photo"
+              className="lightbox-close"
               onClick={() => setActivePhotoModalIndex(null)}
-              style={{
-                position: "absolute",
-                top: "-2.5rem",
-                right: 0,
-                background: "none",
-                border: "none",
-                color: "#fff",
-                cursor: "pointer",
-              }}
             >
-              <X size={28} />
+              <X size={24} />
             </button>
 
             <SafeImage
               src={venue.photos[activePhotoModalIndex]}
               alt={`${venue.name} enlarged photo`}
               fallbackSport={venue.sports?.[0]}
-              loading="eager"
               loading="eager"
               style={{
                 width: "100%",

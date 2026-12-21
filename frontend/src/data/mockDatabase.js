@@ -6,6 +6,7 @@ import {
   venueGalleries,
   venueImages,
 } from "../utils/imageUtils";
+import { addDaysLocal, todayLocal } from "../utils/dateUtils";
 
 export const initialVenues = [
   {
@@ -127,6 +128,29 @@ export const initialVenues = [
     operatingHours: "06:00 AM - 10:00 PM",
     photos: venueGalleries.Kabaddi,
   },
+  {
+    id: "v_pending_demo",
+    name: "Sunrise Pickleball & Badminton Arena",
+    description:
+      "Newly listed sunrise arena with cushioned pickleball courts, wooden badminton floors, coaching bays, and a players lounge. Awaiting admin verification.",
+    address: "9 Sunrise Enclave, Lake District",
+    shortLocation: "Lake District",
+    sports: ["Pickleball", "Badminton"],
+    startingPrice: 28,
+    rating: 0,
+    reviewsCount: 0,
+    status: "Pending",
+    ownerId: "u2",
+    image: venueImages.Pickleball,
+    amenities: [
+      "Air Conditioned",
+      "Coaching Bays",
+      "Parking",
+      "Players Lounge",
+    ],
+    operatingHours: "06:00 AM - 11:00 PM",
+    photos: venueGalleries.Pickleball,
+  },
 ];
 
 export const initialCourts = [
@@ -221,9 +245,176 @@ export const initialCourts = [
   blockedSlots: [],
 }));
 
-export const initialOpenMatches = [];
+const demoMatch = ({
+  id,
+  venueId,
+  venueName,
+  courtName,
+  sport,
+  inDays,
+  timeSlot,
+  totalCost,
+  totalSlots,
+  hostId,
+  hostName,
+  hostAvatar,
+  skillLevel,
+  description,
+  extraPlayers,
+}) => {
+  const participants = [
+    { userId: hostId, name: hostName, paid: true },
+    ...extraPlayers.map((name) => ({
+      userId: `u_demo_${name.toLowerCase().replace(/[^a-z]+/g, "_")}`,
+      name,
+      paid: true,
+    })),
+  ];
+  return {
+    id,
+    venueId,
+    venueName,
+    courtName,
+    sport,
+    date: addDaysLocal(inDays),
+    timeSlot,
+    totalCost,
+    perPlayerPrice: Number((totalCost / totalSlots).toFixed(2)),
+    totalSlots,
+    filledSlots: participants.length,
+    hostId,
+    hostName,
+    hostAvatar,
+    skillLevel,
+    description,
+    status: "Open",
+    participants,
+    players: participants.map((player, index) => ({
+      userId: player.userId,
+      name: player.name,
+      avatar:
+        index === 0
+          ? hostAvatar
+          : defaultAvatars[index % defaultAvatars.length],
+      status: index === 0 ? "Host (Paid)" : "Joined",
+    })),
+  };
+};
 
-export const initialBookings = [];
+// Mirrors the backend seed so first paint (and offline fallback) shows
+// the same upcoming, joinable demo games Alex can join.
+export const initialOpenMatches = [
+  demoMatch({
+    id: "m_demo_football",
+    venueId: "v_football",
+    venueName: "Velocity Football Turf",
+    courtName: "Astro Pitch 1 (5-a-Side)",
+    sport: "Football",
+    inDays: 1,
+    timeSlot: "18:00 - 19:00",
+    totalCost: 50,
+    totalSlots: 10,
+    hostId: "u3",
+    hostName: "Marcus Vance",
+    hostAvatar: defaultAvatars[2],
+    skillLevel: "Intermediate",
+    description:
+      "Friendly 5-a-side under the floodlights. Bibs and ball provided — just bring boots!",
+    extraPlayers: [
+      "Jordan Smith",
+      "Priya Nair",
+      "Sam Carter",
+      "Leo Park",
+      "Maya Rao",
+    ],
+  }),
+  demoMatch({
+    id: "m_demo_badminton",
+    venueId: "v_badminton",
+    venueName: "Apex Badminton Hub",
+    courtName: "Badminton Court 1 (Wooden Floor)",
+    sport: "Badminton",
+    inDays: 2,
+    timeSlot: "19:00 - 20:00",
+    totalCost: 60,
+    totalSlots: 4,
+    hostId: "u2",
+    hostName: "Sarah Connor (Facility Owner)",
+    hostAvatar: defaultAvatars[1],
+    skillLevel: "Open to All",
+    description:
+      "Doubles rally session on the wooden floor. Shuttles provided, all levels welcome.",
+    extraPlayers: ["Nina Shah"],
+  }),
+  demoMatch({
+    id: "m_demo_cricket",
+    venueId: "v_cricket",
+    venueName: "Thunder Box Cricket Complex",
+    courtName: "Box Cricket Pitch 1 (Main Turf)",
+    sport: "Cricket",
+    inDays: 3,
+    timeSlot: "17:00 - 18:00",
+    totalCost: 96,
+    totalSlots: 12,
+    hostId: "u3",
+    hostName: "Marcus Vance",
+    hostAvatar: defaultAvatars[2],
+    skillLevel: "Casual / Beginner",
+    description:
+      "Box cricket with bowling machine warm-up. Bat and ball rental included.",
+    extraPlayers: [
+      "Jordan Smith",
+      "Priya Nair",
+      "Sam Carter",
+      "Leo Park",
+      "Maya Rao",
+      "Arjun Mehta",
+      "Kavya Iyer",
+    ],
+  }),
+];
+
+export const initialBookings = [
+  {
+    id: "b_demo_split_alex",
+    userId: "u1",
+    userName: "Alex Rivera",
+    userEmail: "alex@example.com",
+    venueId: "v_badminton",
+    venueName: "Apex Badminton Hub",
+    courtName: "Badminton Court 1 (Wooden Floor)",
+    sport: "Badminton",
+    date: addDaysLocal(2),
+    timeSlot: "18:00 - 19:00",
+    totalPrice: 60,
+    status: "Confirmed",
+    bookingCategory: "Split-Pay",
+    isSplitPay: true,
+    splitPlayers: [
+      {
+        name: "Alex Rivera (Host)",
+        email: "alex@example.com",
+        share: 20,
+        amount: 20,
+        status: "Paid",
+      },
+      {
+        name: "Marcus Vance",
+        email: "marcus@example.com",
+        share: 20,
+        amount: 20,
+        status: "Pending Link Sent",
+      },
+      {
+        name: "Priya Nair",
+        email: "priya@example.com",
+        share: 20,
+        amount: 20,
+        status: "Pending Link Sent",
+      },
+    ],
+  },
+];
 
 export const initialUsers = [
   {
@@ -267,18 +458,30 @@ export const initialUsers = [
   },
 ];
 
-export const initialReports = [];
+export const initialReports = [
+  {
+    id: "r_demo_report",
+    reporterId: "u3",
+    reporterName: "Marcus Vance",
+    targetType: "Facility",
+    targetName: "Velocity Football Turf",
+    reason:
+      "One floodlight flickered during the evening slot. Please ask the venue to check it before the weekend games.",
+    status: "Pending Review",
+    date: todayLocal(),
+  },
+];
 
 export const initialGlobalStats = {
   totalUsers: 4,
   totalOwners: 1,
-  totalBookings: 0,
-  totalMatches: 0,
+  totalBookings: 1,
+  totalMatches: 3,
   activeUsers: 4,
   activeCourts: 10,
 };
 
 export const initialOwnerAnalytics = {
-  totalBookings: 0,
+  totalBookings: 1,
   activeCourts: 10,
 };

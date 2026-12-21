@@ -35,7 +35,10 @@ export const SplitPayModal = () => {
 
   return (
     <div className="modal-overlay">
-      <div className="modal-content animate-fade" style={{ maxWidth: "580px" }}>
+      <div
+        className="modal-content animate-fade split-pay-modal"
+        style={{ maxWidth: "580px" }}
+      >
         <button
           type="button"
           onClick={() => setActiveSplitModalBooking(null)}
@@ -76,7 +79,13 @@ export const SplitPayModal = () => {
           </div>
           <div>
             <h3 style={{ fontSize: "1.3rem", margin: 0 }}>Split-Pay Tracker</h3>
-            <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
+            <span
+              style={{
+                fontSize: "0.82rem",
+                color: "var(--text-muted)",
+                overflowWrap: "anywhere",
+              }}
+            >
               Booking ID: {booking.id} • {booking.venueName}
             </span>
           </div>
@@ -84,6 +93,7 @@ export const SplitPayModal = () => {
 
         {/* Bill Summary Card */}
         <div
+          className="split-pay-summary"
           style={{
             background: "rgba(10, 10, 10, 0.8)",
             border: "1px solid var(--border-color)",
@@ -124,12 +134,12 @@ export const SplitPayModal = () => {
               }}
             >
               <Users size={16} style={{ color: "var(--accent-secondary)" }} />{" "}
-              {players.length} Teammates
+              {players.length} People
             </div>
           </div>
           <div style={{ textAlign: "right" }}>
             <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-              Per Person Share
+              Share per person
             </div>
             <div
               style={{ fontSize: "1.3rem", fontWeight: 800, color: "#6fc7c1" }}
@@ -158,7 +168,8 @@ export const SplitPayModal = () => {
         >
           {players.map((player, idx) => (
             <div
-              key={idx}
+              key={player.email || idx}
+              className="split-pay-row"
               style={{
                 background: "rgba(255, 255, 255, 0.03)",
                 border: "1px solid var(--border-color)",
@@ -171,7 +182,13 @@ export const SplitPayModal = () => {
               }}
             >
               <div
-                style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}
+                className="split-pay-person"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.7rem",
+                  minWidth: 0,
+                }}
               >
                 <div
                   style={{
@@ -199,7 +216,11 @@ export const SplitPayModal = () => {
                     {player.name}
                   </div>
                   <div
-                    style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}
+                    style={{
+                      fontSize: "0.78rem",
+                      color: "var(--text-muted)",
+                      overflowWrap: "anywhere",
+                    }}
                   >
                     {player.email}
                   </div>
@@ -207,7 +228,13 @@ export const SplitPayModal = () => {
               </div>
 
               <div
-                style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}
+                className="split-pay-actions"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.6rem",
+                  flexWrap: "wrap",
+                }}
               >
                 <div style={{ textAlign: "right", marginRight: "0.4rem" }}>
                   <div

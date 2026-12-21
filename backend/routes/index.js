@@ -1,7 +1,11 @@
 const crypto = require("crypto");
 const express = require("express");
 const { Booking, Court, OpenMatch, Report, User, Venue } = require("../models");
-const { defaultAvatars, seedData, venueImages } = require("../data/seedData");
+const {
+  buildSeedData,
+  defaultAvatars,
+  venueImages,
+} = require("../data/seedData");
 const {
   createSessionToken,
   hashPassword,
@@ -85,6 +89,12 @@ const isValidDate = (value) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 };
 
+// Booking/match dates are calendar dates; reject anything before today
+// (UTC). Clients default to their local today, which is never behind
+// UTC today for the demo audience, so same-day bookings still pass.
+const isPastDate = (value) =>
+  isValidDate(value) && value < new Date().toISOString().split("T")[0];
+
 const makeId = (prefix) => `${prefix}_${crypto.randomUUID()}`;
 
 async function seedDatabase() {
@@ -104,12 +114,29 @@ async function seedDatabase() {
     Report.countDocuments(),
   ]);
 
-  if (venueCount === 0) await Venue.insertMany(seedData.venues);
-  if (courtCount === 0) await Court.insertMany(seedData.courts);
-  if (matchCount === 0) await OpenMatch.insertMany(seedData.matches);
-  if (bookingCount === 0) await Booking.insertMany(seedData.bookings);
-  if (reportCount === 0) await Report.insertMany(seedData.reports);
-  if (userCount === 0) await User.insertMany(seedData.users);
+  // Fresh future-dated demo content on every seed, so a recycled
+  // serverless instance never demos empty matches/bookings/queues.
+  const seed = buildSeedData();
+  if (venueCount === 0) {
+    await Venue.insertMany(seed.venues);
+  } else if (!(await Venue.findOne({ id: "v_pending_demo" }))) {
+    // Bundled db.json predates the pending demo venue; ensure the
+    // admin approval queue always has something to review.
+    await Venue.insertMany(
+      seed.venues.filter((venue) => venue.id === "v_pending_demo"),
+    );
+  }
+  if (courtCount === 0) {
+    await Court.insertMany(seed.courts);
+  } else if (!(await Court.findOne({ id: "c_pending_demo_1" }))) {
+    await Court.insertMany(
+      seed.courts.filter((court) => court.id === "c_pending_demo_1"),
+    );
+  }
+  if (matchCount === 0) await OpenMatch.insertMany(seed.matches);
+  if (bookingCount === 0) await Booking.insertMany(seed.bookings);
+  if (reportCount === 0) await Report.insertMany(seed.reports);
+  if (userCount === 0) await User.insertMany(seed.users);
 }
 
 const getBearerToken = (req) => {
@@ -408,11 +435,23 @@ router.patch(
     if (body.companyName !== undefined) {
       updates.companyName = cleanString(body.companyName, { max: 120 });
     }
-    const user = await User.findOneAndUpdate(
+    let user = await User.findOneAndUpdate(
       { id: req.currentUser.id },
       { $set: updates },
       { new: true },
     );
+    if (!user) {
+      // Claims-rebuilt session (DB reset): the signed token proved
+      // identity but no record exists yet. Persist the merged user so
+      // the profile edit sticks instead of returning a null user.
+      const merged = { ...sanitizeUser(req.currentUser), ...updates };
+      user = await User.findOneAndUpdate(
+        { id: req.currentUser.id },
+        { $set: merged },
+        { new: true, upsert: true },
+      );
+      if (!user) user = merged;
+    }
     res.json({ user: sanitizeUser(user) });
   }),
 );
@@ -793,6 +832,9 @@ router.post(
     ) {
       throw httpError(400, "Booking details are incomplete or invalid.");
     }
+    if (isPastDate(date)) {
+      throw httpError(400, "Booking date cannot be in the past.");
+    }
 
     const existingBookings = await Booking.find({
       venueId: venue.id,
@@ -808,17 +850,30 @@ router.post(
     }
 
     const splitPay = body.splitPay === true;
-    const splitEmails = splitPay
-      ? [
-          ...new Set(
-            (Array.isArray(body.splitEmails) ? body.splitEmails : [])
-              .map(cleanEmail)
-              .filter(Boolean),
-          ),
-        ]
-          .filter((email) => email !== req.currentUser.email)
-          .slice(0, 20)
-      : [];
+    const rawSplitEmails =
+      splitPay && Array.isArray(body.splitEmails) ? body.splitEmails : [];
+    const cleanedSplitEmails = rawSplitEmails.map(cleanEmail);
+    if (splitPay && cleanedSplitEmails.some((email) => !email)) {
+      throw httpError(400, "Every split-pay teammate needs a valid email.");
+    }
+    if (
+      splitPay &&
+      cleanedSplitEmails.some(
+        (email) => email === req.currentUser.email?.toLowerCase(),
+      )
+    ) {
+      throw httpError(
+        400,
+        "You are the host — split-pay teammates must be other people.",
+      );
+    }
+    if (
+      splitPay &&
+      new Set(cleanedSplitEmails).size !== cleanedSplitEmails.length
+    ) {
+      throw httpError(400, "Split-pay teammate emails must be unique.");
+    }
+    const splitEmails = cleanedSplitEmails.slice(0, 20);
     const share = splitEmails.length
       ? totalPrice / (splitEmails.length + 1)
       : totalPrice;
@@ -952,6 +1007,9 @@ router.post(
       !Number.isInteger(totalSlots)
     ) {
       throw httpError(400, "Match details are incomplete or invalid.");
+    }
+    if (isPastDate(date)) {
+      throw httpError(400, "Match date cannot be in the past.");
     }
 
     const match = await OpenMatch.create({
