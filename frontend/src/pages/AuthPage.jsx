@@ -296,6 +296,7 @@ export const AuthPage = () => {
                   >
                     {avatarOptions.map((url, idx) => (
                       <button
+                        key={url}
                         type="button"
                         className="avatar-option"
                         aria-label={`Choose avatar ${idx + 1}`}
@@ -303,7 +304,6 @@ export const AuthPage = () => {
                         onClick={() => setAvatar(url)}
                       >
                         <SafeImage
-                          key={idx}
                           src={url}
                           alt={`Avatar option ${idx + 1}`}
                           fallbackName="QuickCourt player"

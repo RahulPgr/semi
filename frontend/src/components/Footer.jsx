@@ -5,7 +5,14 @@ import { ArrowRight, ArrowUpRight, Zap } from "lucide-react";
  * Footer — agency style: giant "READY TO PLAY?" CTA over matte black,
  * then honest platform links and credits.
  */
-export const Footer = () => {
+export const Footer = ({ onNavigateToVenues } = {}) => {
+  const goToVenues = (event, sport = "All") => {
+    // #venues-section only exists on Home; let App navigate there first.
+    if (onNavigateToVenues) {
+      event.preventDefault();
+      onNavigateToVenues(sport);
+    }
+  };
   return (
     <footer className="site-footer">
       {/* Giant CTA */}
@@ -28,7 +35,11 @@ export const Footer = () => {
           Book a court, join an open game, and split the cost with your squad —
           all in one place.
         </p>
-        <a href="#venues-section" className="btn btn-primary reveal">
+        <a
+          href="#venues-section"
+          onClick={(event) => goToVenues(event)}
+          className="btn btn-primary reveal"
+        >
           Book a court <ArrowRight size={18} />
         </a>
       </div>
@@ -111,7 +122,10 @@ export const Footer = () => {
                 "Kabaddi",
               ].map((sport) => (
                 <li key={sport}>
-                  <a href="#venues-section">
+                  <a
+                    href="#venues-section"
+                    onClick={(event) => goToVenues(event, sport)}
+                  >
                     {sport} <ArrowUpRight size={13} />
                   </a>
                 </li>

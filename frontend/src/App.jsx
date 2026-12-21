@@ -30,6 +30,7 @@ const AppContent = () => {
   } = useApp();
   const [activeTab, setActiveTab] = useState("home");
   const [selectedVenueId, setSelectedVenueId] = useState(null);
+  const [venueSportFilter, setVenueSportFilter] = useState("All");
 
   const updateTab = (nextTab, venueId = null, shouldPushHistory = true) => {
     setActiveTab(nextTab);
@@ -160,7 +161,6 @@ const AppContent = () => {
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchend", onTouchEnd);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, currentUser?.role]);
 
   useEffect(() => {
@@ -185,12 +185,35 @@ const AppContent = () => {
         setActiveTab("owner-dashboard");
       } else if (currentUser.role === "Admin") {
         setActiveTab("admin-dashboard");
+      } else if (activeTab === "auth") {
+        // Players were left sitting on the auth page after sign-in.
+        setActiveTab("home");
       }
     }
   }
 
   const handleSelectVenue = (venueId) => {
     updateTab("venue-detail", venueId);
+  };
+
+  // Footer links live on every tab, but #venues-section only exists on
+  // Home — navigate there first, then scroll once it has rendered.
+  const handleNavigateToVenues = (sport = "All") => {
+    setVenueSportFilter(sport);
+    if (activeTab !== "home") {
+      setActiveTab("home");
+      setSelectedVenueId(null);
+      window.history.pushState(
+        { tab: "home", venueId: null },
+        "",
+        window.location.pathname,
+      );
+    }
+    window.setTimeout(() => {
+      document
+        .getElementById("venues-section")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
   };
 
   // Helper for Route Protection
@@ -372,6 +395,8 @@ const AppContent = () => {
           <UserHome
             onSelectVenue={handleSelectVenue}
             onNavigateTab={(nextTab) => updateTab(nextTab, null)}
+            selectedSport={venueSportFilter}
+            onSelectedSportChange={setVenueSportFilter}
           />
         );
       case "venue-detail":
@@ -415,6 +440,8 @@ const AppContent = () => {
           <UserHome
             onSelectVenue={handleSelectVenue}
             onNavigateTab={(nextTab) => updateTab(nextTab, null)}
+            selectedSport={venueSportFilter}
+            onSelectedSportChange={setVenueSportFilter}
           />
         );
     }
@@ -458,6 +485,7 @@ const AppContent = () => {
         <div
           role="status"
           aria-live="polite"
+          className="app-toast"
           style={{
             position: "fixed",
             bottom: "2rem",
@@ -500,7 +528,7 @@ const AppContent = () => {
       <CreateMatchModal />
 
       {/* Footer */}
-      <Footer />
+      <Footer onNavigateToVenues={handleNavigateToVenues} />
     </div>
   );
 };

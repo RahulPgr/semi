@@ -20,6 +20,12 @@ const passwords = {
   admin: process.env.SMOKE_ADMIN_PASSWORD || "password123",
 };
 
+const dateOffset = (days) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().split("T")[0];
+};
+
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -130,8 +136,27 @@ async function run() {
   assert(wrongLogin.status === 401, "Wrong password was not rejected");
 
   const userLogin = await login("alex@example.com", passwords.user);
+  const marcusLogin = await login("marcus@example.com", passwords.user);
   const ownerLogin = await login("owner@apex-sports.com", passwords.owner);
   const adminLogin = await login("admin@quickcourt.com", passwords.admin);
+  assert(marcusLogin.user.role === "User", "Marcus should be a player");
+
+  // Registered before the reset below so its claims-rebuilt session
+  // (account absent from the fresh DB) can be profile-patched.
+  const registered = await request("POST", "/auth/register", {
+    body: {
+      name: "Smoke Player",
+      email: `smoke-${suffix}@example.com`,
+      password: "smoke-password-123",
+      role: "Admin",
+      favoriteSports: ["Cricket"],
+    },
+  });
+  assert(registered.status === 201, "Registration failed");
+  assert(
+    registered.data.user.role === "User",
+    "Registration allowed admin escalation",
+  );
 
   // Stateless sessions: tokens issued before a database reset (fresh
   // serverless instance) must still authenticate afterwards.
@@ -160,6 +185,26 @@ async function run() {
       token: `${userLogin.token}x`,
     });
     assert(tampered.status === 401, "Tampered token was accepted");
+
+    // PATCH /auth/me for a claims-rebuilt user must return the merged
+    // user (never null) and persist it for the next /auth/me.
+    const patched = await request("PATCH", "/auth/me", {
+      token: registered.data.token,
+      body: { name: "Smoke Player Updated", phone: "+1 555-0199" },
+    });
+    assert(
+      patched.status === 200 &&
+        patched.data.user?.name === "Smoke Player Updated" &&
+        patched.data.user?.email === `smoke-${suffix}@example.com`,
+      `Claims-rebuilt profile patch failed: ${JSON.stringify(patched.data)}`,
+    );
+    const meAfterPatch = await request("GET", "/auth/me", {
+      token: registered.data.token,
+    });
+    assert(
+      meAfterPatch.data.user?.name === "Smoke Player Updated",
+      "Claims-rebuilt profile patch did not persist",
+    );
   }
 
   const [venues, courts, matches, publicBookings] = await Promise.all([
@@ -179,6 +224,68 @@ async function run() {
   assert(
     matches.status === 200 && Array.isArray(matches.data),
     "Matches did not load",
+  );
+  // Seeded demo: 3 future open matches Alex can join (Marcus/Owner hosts).
+  const today = dateOffset(0);
+  const demoMatches = matches.data.filter((match) =>
+    match.id.startsWith("m_demo_"),
+  );
+  assert(
+    demoMatches.length >= 3,
+    `Expected 3 seeded demo matches, got ${demoMatches.length}`,
+  );
+  for (const demo of demoMatches) {
+    assert(demo.date >= today, `Demo match ${demo.id} is past-dated`);
+    assert(demo.status === "Open", `Demo match ${demo.id} is not open`);
+    assert(
+      demo.filledSlots < demo.totalSlots,
+      `Demo match ${demo.id} has no free slot`,
+    );
+    assert(
+      demo.hostId !== userLogin.user.id &&
+        !demo.participants?.some(
+          (player) => player.userId === userLogin.user.id,
+        ),
+      `Alex cannot join demo match ${demo.id}`,
+    );
+  }
+  if (!externalBaseUrl) {
+    const joinedDemo = await request(
+      "POST",
+      `/open-matches/${demoMatches[0].id}/join`,
+      { token: userLogin.token, body: {} },
+    );
+    assert(joinedDemo.status === 200, "Alex could not join a demo match");
+  }
+
+  // Alex's seeded split-pay booking + admin demo queues.
+  const alexBookings = await request("GET", "/bookings", {
+    token: userLogin.token,
+  });
+  const demoSplit = alexBookings.data.find(
+    (booking) => booking.id === "b_demo_split_alex",
+  );
+  assert(
+    demoSplit?.isSplitPay &&
+      demoSplit.date >= today &&
+      demoSplit.splitPlayers?.length === 3,
+    "Seeded Alex split-pay booking missing or stale",
+  );
+  const adminVenues = await request("GET", "/venues", {
+    token: adminLogin.token,
+  });
+  assert(
+    adminVenues.data.some(
+      (venue) => venue.id === "v_pending_demo" && venue.status === "Pending",
+    ),
+    "Seeded pending venue missing from admin queue",
+  );
+  const adminReports = await request("GET", "/reports", {
+    token: adminLogin.token,
+  });
+  assert(
+    adminReports.data.some((report) => report.id === "r_demo_report"),
+    "Seeded admin report missing",
   );
   assert(
     publicBookings.data.every((booking) => !booking.userEmail),
@@ -209,7 +316,7 @@ async function run() {
     venueId: venue.id,
     courtName: `Smoke Court ${suffix}`,
     sport: venue.sports[0],
-    date: "2026-09-30",
+    date: dateOffset(14),
     timeSlot: "18:00 - 19:00",
     totalPrice: 120,
     splitPay: true,
@@ -259,7 +366,7 @@ async function run() {
       venueId: venue.id,
       courtName: `Smoke Match Court ${suffix}`,
       sport: venue.sports[0],
-      date: "2026-09-29",
+      date: dateOffset(15),
       timeSlot: "20:00 - 21:00",
       totalCost: 180,
       totalSlots: 3,
@@ -290,6 +397,50 @@ async function run() {
     },
   );
   assert(duplicateJoin.status === 400, "Duplicate match join was not rejected");
+
+  const pastBooking = await request("POST", "/bookings", {
+    token: userLogin.token,
+    body: {
+      ...bookingBody,
+      courtName: `Past Court ${suffix}`,
+      date: dateOffset(-1),
+    },
+  });
+  assert(pastBooking.status === 400, "Past booking date was not rejected");
+
+  const pastMatch = await request("POST", "/open-matches", {
+    token: userLogin.token,
+    body: {
+      venueId: venue.id,
+      courtName: `Past Match Court ${suffix}`,
+      sport: venue.sports[0],
+      date: dateOffset(-1),
+      timeSlot: "20:00 - 21:00",
+      totalCost: 180,
+      totalSlots: 3,
+    },
+  });
+  assert(pastMatch.status === 400, "Past match date was not rejected");
+
+  for (const [label, splitEmails] of [
+    ["invalid", ["not-an-email"]],
+    ["own", ["alex@example.com"]],
+    ["duplicate", [`dup-${suffix}@example.com`, `dup-${suffix}@example.com`]],
+  ]) {
+    const badSplit = await request("POST", "/bookings", {
+      token: userLogin.token,
+      body: {
+        ...bookingBody,
+        courtName: `Split ${label} ${suffix}`,
+        date: dateOffset(16),
+        splitEmails,
+      },
+    });
+    assert(
+      badSplit.status === 400,
+      `Split-pay ${label} email was not rejected: ${badSplit.status}`,
+    );
+  }
 
   const createdVenue = await request("POST", "/venues", {
     token: ownerLogin.token,
@@ -374,21 +525,6 @@ async function run() {
   });
   assert(resolved.status === 200, "Report resolution failed");
 
-  const registered = await request("POST", "/auth/register", {
-    body: {
-      name: "Smoke Player",
-      email: `smoke-${suffix}@example.com`,
-      password: "smoke-password-123",
-      role: "Admin",
-      favoriteSports: ["Cricket"],
-    },
-  });
-  assert(registered.status === 201, "Registration failed");
-  assert(
-    registered.data.user.role === "User",
-    "Registration allowed admin escalation",
-  );
-
   const deletedVenue = await request(
     "DELETE",
     `/venues/${createdVenue.data.id}`,
@@ -404,6 +540,10 @@ async function run() {
         health: health.status,
         venues: venues.data.length,
         courts: courts.data.length,
+        demoMatches: demoMatches.length,
+        demoSplitBooking: Boolean(demoSplit),
+        pastDatesRejected:
+          pastBooking.status === 400 && pastMatch.status === 400,
         booking: booking.status,
         doubleBookingRejected: doubleBooking.status,
         matchJoin: joined.status,

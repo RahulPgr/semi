@@ -488,14 +488,22 @@ export const AppProvider = ({ children }) => {
         method: "PATCH",
         body: JSON.stringify(updatedData),
       });
-      setCurrentUser(result.user);
+      // Never null the session on a malformed/empty response: fall back
+      // to merging the edits into the user we already have.
+      const updatedUser =
+        result?.user ||
+        (currentUser ? { ...currentUser, ...updatedData } : null);
+      if (!updatedUser) {
+        throw new Error("Profile update failed. Please try again.");
+      }
+      setCurrentUser(updatedUser);
       setUsers((previous) =>
         previous.map((user) =>
-          user.id === result.user.id ? result.user : user,
+          user.id === updatedUser.id ? updatedUser : user,
         ),
       );
       showToast("Profile information updated successfully.");
-      return result.user;
+      return updatedUser;
     });
 
   return (

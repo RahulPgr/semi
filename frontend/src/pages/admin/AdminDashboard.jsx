@@ -138,7 +138,10 @@ export const AdminDashboard = () => {
         </div>
 
         {/* Tab Selector */}
-        <div style={{ display: "flex", gap: "0.5rem" }}>
+        <div
+          className="filter-bar-group"
+          style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
+        >
           <button
             type="button"
             onClick={() => setActiveAdminTab("overview")}
@@ -646,7 +649,7 @@ export const AdminDashboard = () => {
             >
               {selectedFacilityForReview.photos?.map((photo, i) => (
                 <SafeImage
-                  key={i}
+                  key={`${photo}-${i}`}
                   src={photo}
                   alt={`${selectedFacilityForReview.name} photo ${i + 1}`}
                   fallbackSport={selectedFacilityForReview.sports?.[0]}

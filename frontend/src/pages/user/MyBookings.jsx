@@ -76,9 +76,23 @@ export const MyBookings = () => {
       b.id?.startsWith("b_join_") ||
       b.courtName?.toLowerCase().includes("solo"),
   ).length;
+  const ownShareOf = (booking) => {
+    if (!booking.isSplitPay || !booking.splitPlayers?.length) {
+      return Number(booking.totalPrice) || 0;
+    }
+    const mine = booking.splitPlayers.find(
+      (player) =>
+        player.email?.toLowerCase() === currentUser?.email?.toLowerCase(),
+    );
+    return Number(
+      mine?.share ??
+        mine?.amount ??
+        (Number(booking.totalPrice) || 0) / booking.splitPlayers.length,
+    );
+  };
   const totalSpent = userBookings
     .filter((b) => b.status !== "Cancelled")
-    .reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0);
+    .reduce((sum, b) => sum + ownShareOf(b), 0);
 
   // Filter Bookings
   const filteredBookings = allUserEntries.filter((b) => {
@@ -725,7 +739,8 @@ export const MyBookings = () => {
                         }}
                       >
                         <Share2 size={14} /> Split-Pay Active (
-                        {booking.splitPlayers?.length || 0} Teammates)
+                        {booking.splitPlayers?.length || 0} people, $
+                        {ownShareOf(booking).toFixed(2)} total)
                         {pendingSplitCount > 0 && (
                           <span style={{ color: "#e8a33d", fontWeight: 600 }}>
                             • {pendingSplitCount} Pending Share Link(s)
@@ -756,7 +771,7 @@ export const MyBookings = () => {
                       {isSolo
                         ? "Your Solo Share"
                         : booking.isSplitPay
-                          ? "Your Split Share"
+                          ? `Your share (1 of ${booking.splitPlayers?.length || 1})`
                           : "Total Amount"}
                     </span>
                     <div

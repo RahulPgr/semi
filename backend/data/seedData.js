@@ -163,6 +163,29 @@ const seedData = {
       operatingHours: "06:00 AM - 10:00 PM",
       photos: venueGalleries.Kabaddi,
     },
+    {
+      id: "v_pending_demo",
+      name: "Sunrise Pickleball & Badminton Arena",
+      description:
+        "Newly listed sunrise arena with cushioned pickleball courts, wooden badminton floors, coaching bays, and a players lounge. Awaiting admin verification.",
+      address: "9 Sunrise Enclave, Lake District",
+      shortLocation: "Lake District",
+      sports: ["Pickleball", "Badminton"],
+      startingPrice: 28,
+      rating: 0,
+      reviewsCount: 0,
+      status: "Pending",
+      ownerId: "u2",
+      image: venueImages.Pickleball,
+      amenities: [
+        "Air Conditioned",
+        "Coaching Bays",
+        "Parking",
+        "Players Lounge",
+      ],
+      operatingHours: "06:00 AM - 11:00 PM",
+      photos: venueGalleries.Pickleball,
+    },
   ],
   courts: [
     {
@@ -265,6 +288,16 @@ const seedData = {
       status: "Available",
       blockedSlots: [],
     },
+    {
+      id: "c_pending_demo_1",
+      venueId: "v_pending_demo",
+      name: "Sunrise Pickleball Court 1",
+      sport: "Pickleball",
+      pricePerHour: 28,
+      operatingHours: "06:00 - 23:00",
+      status: "Available",
+      blockedSlots: [],
+    },
   ],
   matches: [],
   bookings: [],
@@ -321,7 +354,208 @@ const seedData = {
   reports: [],
 };
 
+// Demo content is dated relative to seed time so a fresh serverless
+// instance always shows upcoming matches/bookings, never stale ones.
+const dateOffset = (days) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().split("T")[0];
+};
+
+const demoPlayer = (name) => ({
+  userId: `u_demo_${name.toLowerCase().replace(/[^a-z]+/g, "_")}`,
+  name,
+  paid: true,
+});
+
+function buildSeedData() {
+  const data = JSON.parse(JSON.stringify(seedData));
+  const now = new Date().toISOString();
+  const marcus = data.users.find((user) => user.id === "u3");
+  const owner = data.users.find((user) => user.id === "u2");
+
+  const match = ({
+    id,
+    venueId,
+    venueName,
+    courtName,
+    sport,
+    inDays,
+    timeSlot,
+    totalCost,
+    totalSlots,
+    host,
+    skillLevel,
+    description,
+    extraPlayers,
+  }) => {
+    const participants = [
+      { userId: host.id, name: host.name, paid: true },
+      ...extraPlayers.map(demoPlayer),
+    ];
+    return {
+      id,
+      venueId,
+      venueName,
+      courtName,
+      sport,
+      date: dateOffset(inDays),
+      timeSlot,
+      totalCost,
+      perPlayerPrice: Number((totalCost / totalSlots).toFixed(2)),
+      totalSlots,
+      filledSlots: participants.length,
+      hostId: host.id,
+      hostName: host.name,
+      hostAvatar: host.avatar,
+      skillLevel,
+      description,
+      status: "Open",
+      participants,
+      players: participants.map((player, index) => ({
+        userId: player.userId,
+        name: player.name,
+        avatar:
+          player.userId === host.id
+            ? host.avatar
+            : defaultAvatars[index % defaultAvatars.length],
+        status: index === 0 ? "Host (Paid)" : "Joined",
+      })),
+      createdAt: now,
+    };
+  };
+
+  // Hosted by Marcus / the Owner so Alex (u1) can join every one.
+  data.matches = [
+    match({
+      id: "m_demo_football",
+      venueId: "v_football",
+      venueName: "Velocity Football Turf",
+      courtName: "Astro Pitch 1 (5-a-Side)",
+      sport: "Football",
+      inDays: 1,
+      timeSlot: "18:00 - 19:00",
+      totalCost: 50,
+      totalSlots: 10,
+      host: marcus,
+      skillLevel: "Intermediate",
+      description:
+        "Friendly 5-a-side under the floodlights. Bibs and ball provided — just bring boots!",
+      extraPlayers: [
+        "Jordan Smith",
+        "Priya Nair",
+        "Sam Carter",
+        "Leo Park",
+        "Maya Rao",
+      ],
+    }),
+    match({
+      id: "m_demo_badminton",
+      venueId: "v_badminton",
+      venueName: "Apex Badminton Hub",
+      courtName: "Badminton Court 1 (Wooden Floor)",
+      sport: "Badminton",
+      inDays: 2,
+      timeSlot: "19:00 - 20:00",
+      totalCost: 60,
+      totalSlots: 4,
+      host: owner,
+      skillLevel: "Open to All",
+      description:
+        "Doubles rally session on the wooden floor. Shuttles provided, all levels welcome.",
+      extraPlayers: ["Nina Shah"],
+    }),
+    match({
+      id: "m_demo_cricket",
+      venueId: "v_cricket",
+      venueName: "Thunder Box Cricket Complex",
+      courtName: "Box Cricket Pitch 1 (Main Turf)",
+      sport: "Cricket",
+      inDays: 3,
+      timeSlot: "17:00 - 18:00",
+      totalCost: 96,
+      totalSlots: 12,
+      host: marcus,
+      skillLevel: "Casual / Beginner",
+      description:
+        "Box cricket with bowling machine warm-up. Bat and ball rental included.",
+      extraPlayers: [
+        "Jordan Smith",
+        "Priya Nair",
+        "Sam Carter",
+        "Leo Park",
+        "Maya Rao",
+        "Arjun Mehta",
+        "Kavya Iyer",
+      ],
+    }),
+  ];
+
+  // Alex's split-pay booking: host share paid, teammates pending.
+  data.bookings = [
+    {
+      id: "b_demo_split_alex",
+      userId: "u1",
+      userName: "Alex Rivera",
+      userEmail: "alex@example.com",
+      venueId: "v_badminton",
+      venueName: "Apex Badminton Hub",
+      courtName: "Badminton Court 1 (Wooden Floor)",
+      sport: "Badminton",
+      date: dateOffset(2),
+      timeSlot: "18:00 - 19:00",
+      totalPrice: 60,
+      status: "Confirmed",
+      bookingCategory: "Split-Pay",
+      isSplitPay: true,
+      splitPlayers: [
+        {
+          name: "Alex Rivera (Host)",
+          email: "alex@example.com",
+          share: 20,
+          amount: 20,
+          status: "Paid",
+        },
+        {
+          name: "Marcus Vance",
+          email: "marcus@example.com",
+          share: 20,
+          amount: 20,
+          status: "Pending Link Sent",
+        },
+        {
+          name: "Priya Nair",
+          email: "priya@example.com",
+          share: 20,
+          amount: 20,
+          status: "Pending Link Sent",
+        },
+      ],
+      createdAt: now,
+    },
+  ];
+
+  // One open report so the admin moderation queue demos well.
+  data.reports = [
+    {
+      id: "r_demo_report",
+      reporterId: "u3",
+      reporterName: "Marcus Vance",
+      targetType: "Facility",
+      targetName: "Velocity Football Turf",
+      reason:
+        "One floodlight flickered during the evening slot. Please ask the venue to check it before the weekend games.",
+      status: "Pending Review",
+      date: dateOffset(0),
+      createdAt: now,
+    },
+  ];
+
+  return data;
+}
+
 module.exports = {
+  buildSeedData,
   defaultAvatars,
   seedData,
   venueGalleries,

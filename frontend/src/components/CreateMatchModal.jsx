@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
+import { isPastLocalDate, todayLocal } from "../utils/dateUtils";
 import { Users, X, Plus } from "lucide-react";
 
 export const CreateMatchModal = () => {
@@ -9,12 +10,13 @@ export const CreateMatchModal = () => {
     venues,
     courts,
     createOpenMatch,
+    showToast,
   } = useApp();
 
   const approvedVenues = (venues || []).filter(
     (v) => v && v.status === "Approved",
   );
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = todayLocal();
 
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const [selectedCourtId, setSelectedCourtId] = useState("");
@@ -46,6 +48,10 @@ export const CreateMatchModal = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!currentVenue) return;
+    if (!date || isPastLocalDate(date)) {
+      showToast("Please choose today or a future match date.", "error");
+      return;
+    }
 
     const courtObj = selectedCourt;
 
@@ -197,6 +203,7 @@ export const CreateMatchModal = () => {
                 type="date"
                 className="form-input"
                 value={date}
+                min={todayLocal()}
                 onChange={(e) => setDate(e.target.value)}
                 required
               />
